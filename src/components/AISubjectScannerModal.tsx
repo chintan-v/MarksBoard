@@ -272,25 +272,21 @@ export const AISubjectScannerModal: React.FC<Props> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setShowKeySetup((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                hasKey || sharedProxyActive
-                  ? 'bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/25'
-                  : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/35'
-              }`}
-              title={
-                sharedProxyActive
-                  ? 'Shared AI Enabled (Optional: override with personal Gemini key)'
-                  : 'Configure free Google Gemini API Key'
-              }
-            >
-              <Key className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {sharedProxyActive ? 'Shared AI' : hasKey ? 'AI Key' : 'Set AI Key'}
-              </span>
-            </button>
+            {!sharedProxyActive && (
+              <button
+                type="button"
+                onClick={() => setShowKeySetup((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
+                  hasKey
+                    ? 'bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/25'
+                    : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/35'
+                }`}
+                title="Configure free Google Gemini API Key"
+              >
+                <Key className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{hasKey ? 'AI Key' : 'Set AI Key'}</span>
+              </button>
+            )}
 
             <button
               type="button"

@@ -51,6 +51,7 @@ import {
   getStoredGeminiApiKey,
   setStoredGeminiApiKey,
   hasGeminiApiKey,
+  hasSharedGeminiProxy,
   canAttemptGeminiScan,
   type AIExtractionResult,
 } from '../utils/geminiAnalyzer';
@@ -212,6 +213,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
   const [isApiKeyModalOpen, setIsApiKeyModalOpen] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState(() => getStoredGeminiApiKey());
   const [hasKey, setHasKey] = useState(() => hasGeminiApiKey());
+  const sharedProxyActive = hasSharedGeminiProxy();
 
   // Synchronize local state with props when semester changes or modal opens
   useEffect(() => {
@@ -823,18 +825,20 @@ export const AttendancePlannerModal: React.FC<Props> = ({
               </button>
 
               {/* Gemini Key Settings */}
-              <button
-                type="button"
-                onClick={() => setIsApiKeyModalOpen(true)}
-                className={`p-2 rounded-xl border text-xs transition-colors cursor-pointer ${
-                  hasKey
-                    ? 'bg-[#F4EDE0]/20 border-[#F4EDE0]/30 text-[#F4EDE0] hover:bg-[#F4EDE0]/30'
-                    : 'bg-[#090e1a]/80 border-[#F4EDE0]/10 text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
-                }`}
-                title={hasKey ? 'Gemini AI API Key active' : 'Configure Gemini API Key'}
-              >
-                <Key className="w-4 h-4" />
-              </button>
+              {!sharedProxyActive && (
+                <button
+                  type="button"
+                  onClick={() => setIsApiKeyModalOpen(true)}
+                  className={`p-2 rounded-xl border text-xs transition-colors cursor-pointer ${
+                    hasKey
+                      ? 'bg-[#F4EDE0]/20 border-[#F4EDE0]/30 text-[#F4EDE0] hover:bg-[#F4EDE0]/30'
+                      : 'bg-[#090e1a]/80 border-[#F4EDE0]/10 text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
+                  }`}
+                  title={hasKey ? 'Gemini AI API Key active' : 'Configure Gemini API Key'}
+                >
+                  <Key className="w-4 h-4" />
+                </button>
+              )}
 
               <button
                 onClick={onClose}
@@ -2094,14 +2098,16 @@ export const AttendancePlannerModal: React.FC<Props> = ({
               <span className="text-xs text-[#F4EDE0]/60 hidden sm:inline">
                 All timetable and attendance data auto-saved to your student profile!
               </span>
-              <button
-                type="button"
-                onClick={() => setIsApiKeyModalOpen(true)}
-                className="text-xs text-[#F4EDE0]/80 hover:text-[#F4EDE0] flex items-center gap-1 font-medium cursor-pointer"
-              >
-                <Key className="w-3.5 h-3.5" />
-                <span>{hasKey ? 'Gemini AI Configured' : 'Set Gemini AI Key'}</span>
-              </button>
+              {!sharedProxyActive && (
+                <button
+                  type="button"
+                  onClick={() => setIsApiKeyModalOpen(true)}
+                  className="text-xs text-[#F4EDE0]/80 hover:text-[#F4EDE0] flex items-center gap-1 font-medium cursor-pointer"
+                >
+                  <Key className="w-3.5 h-3.5" />
+                  <span>{hasKey ? 'Gemini AI Configured' : 'Set Gemini AI Key'}</span>
+                </button>
+              )}
             </div>
 
             <button
