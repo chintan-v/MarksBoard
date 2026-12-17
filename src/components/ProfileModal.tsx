@@ -514,19 +514,19 @@ export const ProfileModal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Danger Zone: Account Deletion */}
+          {/* Account Deletion */}
           {!profile.isGuest && (
-            <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/20 space-y-3">
+            <div className="p-4 rounded-2xl glass-card border border-[#F4EDE0]/12 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-rose-300">
-                  <Trash2 className="w-4 h-4 text-rose-400" />
-                  <span className="font-semibold">Danger Zone</span>
+                <div className="flex items-center gap-2 text-[#F4EDE0]">
+                  <Trash2 className="w-4 h-4 text-[#F4EDE0]" />
+                  <span className="font-semibold">Delete Account</span>
                 </div>
                 {!isDeletingAccount && (
                   <button
                     type="button"
                     onClick={() => setIsDeletingAccount(true)}
-                    className="px-3 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[11px] font-medium transition-colors cursor-pointer"
+                    className="px-3 py-1 rounded-xl bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 border border-[#F4EDE0]/20 text-[#F4EDE0] text-[11px] font-medium transition-colors cursor-pointer"
                   >
                     Delete Account
                   </button>
@@ -534,24 +534,24 @@ export const ProfileModal: React.FC<Props> = ({
               </div>
 
               {isDeletingAccount ? (
-                <div className="space-y-3 pt-2 border-t border-rose-500/20 animate-fadeIn">
-                  <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-[11px] flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <div className="space-y-3 pt-2 border-t border-[#F4EDE0]/10 animate-fadeIn">
+                  <div className="p-2.5 rounded-xl bg-[#090e1a]/50 border border-[#F4EDE0]/15 text-[#F4EDE0]/85 text-[11px] flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#F4EDE0] shrink-0 mt-0.5" />
                     <span>
                       Permanently delete student account <strong>{profile.usn}</strong> and all recorded marks from Supabase cloud database and this device. This cannot be undone.
                     </span>
                   </div>
 
                   <div>
-                    <label className="text-rose-300 block mb-1 text-[11px] font-medium">
-                      Type your USN <span className="font-mono font-bold text-white">"{profile.usn}"</span> to confirm:
+                    <label className="text-[#F4EDE0]/70 block mb-1 text-[11px] font-medium">
+                      Type your USN <span className="font-mono font-bold text-[#F4EDE0]">"{profile.usn}"</span> to confirm:
                     </label>
                     <input
                       type="text"
                       value={deleteConfirmUsn}
                       onChange={(e) => setDeleteConfirmUsn(e.target.value)}
                       placeholder={`Type ${profile.usn}...`}
-                      className="w-full px-3 py-2 rounded-xl glass-input border-rose-500/40 text-white uppercase font-mono text-xs focus:outline-none focus:border-rose-400"
+                      className="w-full px-3 py-2 rounded-xl glass-input uppercase font-mono text-xs focus:outline-none"
                     />
                   </div>
 
@@ -560,7 +560,7 @@ export const ProfileModal: React.FC<Props> = ({
                       type="button"
                       onClick={handleConfirmDeleteAccount}
                       disabled={deleteConfirmUsn.trim().toUpperCase() !== profile.usn.toUpperCase() || isSubmittingDelete}
-                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs shadow-lg shadow-rose-600/30 transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shadow-md transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>{isSubmittingDelete ? 'Deleting...' : 'Permanently Delete Account'}</span>
