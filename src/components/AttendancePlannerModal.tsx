@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   Plus,
   Trash2,
-  Sliders,
   Sparkles,
   FileText,
   Check,
@@ -21,7 +20,6 @@ import {
   ShieldCheck,
   Info,
   RotateCcw,
-  Bot,
   Key,
   Loader2,
   Wand2,
@@ -175,21 +173,21 @@ export const AttendancePlannerModal: React.FC<Props> = ({
     getInitialConfig(safeSemester)
   );
 
-  // Active Tab
-  const [activeTab, setActiveTab] = useState<'tracker' | 'calendar' | 'timetable'>('tracker');
+  // Active Tab: clean 2-tab workspace (Attendance Forecaster | Documents & Schedule)
+  const [activeTab, setActiveTab] = useState<'tracker' | 'setup'>('tracker');
 
-  // Target Attendance (Preset 75, 85, or custom)
-  const [targetPreset, setTargetPreset] = useState<'75' | '85' | 'custom'>(() => {
-    const t = safeSemester.attendanceConfig?.targetPercentage || 75;
-    if (t === 75) return '75';
-    if (t === 85) return '85';
-    return 'custom';
-  });
-  const [customTarget, setCustomTarget] = useState<number>(() => {
-    return safeSemester.attendanceConfig?.targetPercentage || 80;
-  });
-
-  const effectiveTarget = targetPreset === 'custom' ? customTarget : Number(targetPreset);
+  // Single editable Target Attendance % slot (defaults to 75%)
+  const [targetInput, setTargetInput] = useState<string>(() =>
+    String(safeSemester.attendanceConfig?.targetPercentage || 75)
+  );
+  const parsedTarget = Number(targetInput);
+  const effectiveTarget =
+    targetInput.trim() !== '' &&
+    Number.isFinite(parsedTarget) &&
+    parsedTarget >= 1 &&
+    parsedTarget <= 100
+      ? Math.round(parsedTarget)
+      : config.targetPercentage || 75;
 
   // Subject Conducted Override Accordion State
   const [expandedAdjustSubjectId, setExpandedAdjustSubjectId] = useState<string | null>(null);
@@ -219,16 +217,11 @@ export const AttendancePlannerModal: React.FC<Props> = ({
   useEffect(() => {
     if (safeSemester.attendanceConfig) {
       setConfig(getInitialConfig(safeSemester));
-      const t = safeSemester.attendanceConfig.targetPercentage || 75;
-      if (t === 75 || t === 85) {
-        setTargetPreset(String(t) as '75' | '85');
-      } else {
-        setTargetPreset('custom');
-        setCustomTarget(t);
-      }
+      setTargetInput(String(safeSemester.attendanceConfig.targetPercentage || 75));
     } else {
       const def = createDefaultAttendanceConfig(safeSemester);
       setConfig(def);
+      setTargetInput('75');
     }
     if (safeSemester.subjects.length > 0 && !slotSubjectId) {
       setSlotSubjectId(safeSemester.subjects[0].id);
@@ -260,21 +253,21 @@ export const AttendancePlannerModal: React.FC<Props> = ({
   const handleResetToDefaults = () => {
     const fresh = createDefaultAttendanceConfig(safeSemester);
     saveConfig(fresh);
-    setTargetPreset('75');
-    setCustomTarget(75);
+    setTargetInput('75');
   };
 
-  // AI Scan Trigger
+  // AI Scan Trigger (requires BOTH Academic Calendar & Weekly Timetable)
   const handleTriggerAiScan = async () => {
     if (isGuest) {
       onRequireAuth?.('use AI document scanner');
       return;
     }
 
-    if (!config.calendarFileDataUrl && !config.timetableFileDataUrl) {
-      alert(
-        'Please upload your Academic Calendar and/or Timetable document (PDF or Image) first!'
+    if (!config.calendarFileDataUrl || !config.timetableFileDataUrl) {
+      setAiError(
+        'Please upload BOTH your Academic Calendar and Weekly Timetable documents before running AI Scan.'
       );
+      setActiveTab('setup');
       return;
     }
 
@@ -336,7 +329,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
     setHasKey(hasGeminiApiKey());
     setIsApiKeyModalOpen(false);
 
-    if (apiKeyInput.trim() && (config.calendarFileDataUrl || config.timetableFileDataUrl)) {
+    if (apiKeyInput.trim() && config.calendarFileDataUrl && config.timetableFileDataUrl) {
       // Automatically trigger scan after setting key
       setTimeout(() => {
         handleTriggerAiScan();
@@ -344,17 +337,32 @@ export const AttendancePlannerModal: React.FC<Props> = ({
     }
   };
 
-  // Target change handler
-  const handleTargetChange = (preset: '75' | '85' | 'custom', customVal?: number) => {
-    setTargetPreset(preset);
-    const targetVal = preset === 'custom' ? customVal ?? customTarget : Number(preset);
-    if (preset === 'custom' && customVal !== undefined) {
-      setCustomTarget(customVal);
-    }
+  // Single editable Target % handler
+  const handleTargetInputChange = (val: string) => {
+    setTargetInput(val);
+    if (val.trim() === '') return;
+    const num = Number(val);
+    if (!Number.isFinite(num)) return;
+    const clamped = Math.max(1, Math.min(100, Math.round(num)));
     saveConfig({
       ...config,
-      targetPercentage: targetVal,
+      targetPercentage: clamped,
     });
+  };
+
+  const handleTargetBlur = () => {
+    const num = Number(targetInput);
+    const finalVal =
+      targetInput.trim() !== '' && Number.isFinite(num)
+        ? Math.max(1, Math.min(100, Math.round(num)))
+        : 75;
+    setTargetInput(String(finalVal));
+    if (finalVal !== config.targetPercentage) {
+      saveConfig({
+        ...config,
+        targetPercentage: finalVal,
+      });
+    }
   };
 
   // Calendar dates update
@@ -771,44 +779,46 @@ export const AttendancePlannerModal: React.FC<Props> = ({
     config.holidays
   );
 
-  const hasUploadedDocs = Boolean(config.calendarFileDataUrl || config.timetableFileDataUrl);
+  const hasCalendarDoc = Boolean(config.calendarFileDataUrl);
+  const hasTimetableDoc = Boolean(config.timetableFileDataUrl);
+  const hasBothDocs = hasCalendarDoc && hasTimetableDoc;
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md animate-fadeIn overflow-y-auto">
       <div className="relative w-full max-w-5xl glass-panel-deep rounded-3xl border border-[#F4EDE0]/20 shadow-2xl overflow-hidden bg-[#090e1a]/95 max-h-[94vh] flex flex-col my-auto text-[#F4EDE0]">
         <AttendanceErrorBoundary onReset={handleResetToDefaults}>
           {/* Header */}
-          <div className="px-6 py-4 border-b border-[#F4EDE0]/10 flex items-center justify-between bg-gradient-to-r from-[#14213D]/90 via-[#0d172a] to-[#14213D]/90 shrink-0">
-            <div className="flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-2xl bg-[#F4EDE0]/10 border border-[#F4EDE0]/25 flex items-center justify-center text-[#F4EDE0] shadow-lg shadow-[#14213D]/40">
+          <div className="px-6 py-4 border-b border-[#F4EDE0]/10 flex items-center justify-between gap-3 bg-gradient-to-r from-[#14213D]/90 via-[#0d172a] to-[#14213D]/90 shrink-0">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-10 h-10 rounded-2xl bg-[#F4EDE0]/10 border border-[#F4EDE0]/25 flex items-center justify-center text-[#F4EDE0] shrink-0">
                 <Calendar className="w-5 h-5" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold font-heading text-[#F4EDE0]">
-                    Attendance & Leave Allowance Forecaster
+                  <h3 className="text-lg sm:text-xl font-bold font-heading text-[#F4EDE0] truncate">
+                    Attendance & Leave Forecaster
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F4EDE0]/15 text-[#F4EDE0] border border-[#F4EDE0]/25">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#F4EDE0]/15 text-[#F4EDE0] border border-[#F4EDE0]/25 shrink-0">
                     Sem {safeSemester.semNumber}
                   </span>
                 </div>
-                <p className="text-xs text-[#F4EDE0]/70 mt-0.5">
-                  AI reads your uploaded calendar & timetable, detects cancellations, and computes your safe leave margins!
+                <p className="text-xs text-[#F4EDE0]/65 mt-0.5 truncate">
+                  Upload Calendar & Timetable together to calculate safe leaves and track class cancellations.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              {/* AI Scanner Button in Header */}
+            <div className="flex items-center gap-2 shrink-0">
+              {/* AI Scanner Button in Header (enabled only after BOTH Calendar & Timetable are uploaded) */}
               <button
                 type="button"
                 onClick={handleTriggerAiScan}
-                disabled={isAiScanning || !hasUploadedDocs}
+                disabled={isAiScanning || !hasBothDocs}
                 className="px-3.5 py-1.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shadow-md shadow-[#14213D]/40 transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
                 title={
-                  hasUploadedDocs
-                    ? 'Let Gemini AI scan uploaded calendar & timetable'
-                    : 'Upload your Academic Calendar or Timetable first to enable AI Scanning'
+                  hasBothDocs
+                    ? 'Let Gemini AI scan both your Academic Calendar & Weekly Timetable'
+                    : 'Upload both Academic Calendar and Weekly Timetable first to enable AI Scan'
                 }
               >
                 {isAiScanning ? (
@@ -818,7 +828,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                   </>
                 ) : (
                   <>
-                    <Wand2 className="w-3.5 h-3.5 text-[#14213D] animate-pulse" />
+                    <Wand2 className="w-3.5 h-3.5 text-[#14213D]" />
                     <span>Scan with AI</span>
                   </>
                 )}
@@ -870,13 +880,15 @@ export const AttendancePlannerModal: React.FC<Props> = ({
               <div className="flex-1">
                 <strong className="font-bold text-rose-100 block text-sm">AI Scan Notice:</strong>
                 <p className="text-[11px] text-rose-200/90 mt-0.5 leading-relaxed">{aiError}</p>
-                <button
-                  type="button"
-                  onClick={() => setIsApiKeyModalOpen(true)}
-                  className="mt-2 text-[11px] underline text-[#F4EDE0] hover:text-white font-semibold"
-                >
-                  Verify or update your Gemini API Key
-                </button>
+                {!sharedProxyActive && (
+                  <button
+                    type="button"
+                    onClick={() => setIsApiKeyModalOpen(true)}
+                    className="mt-2 text-[11px] underline text-[#F4EDE0] hover:text-white font-semibold"
+                  >
+                    Verify or update your Gemini API Key
+                  </button>
+                )}
               </div>
               <button
                 type="button"
@@ -1054,149 +1066,93 @@ export const AttendancePlannerModal: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Tab Navigation */}
-          <div className="px-6 pt-3 border-b border-[#F4EDE0]/10 flex items-center justify-between gap-4 bg-[#090e1a]/80 shrink-0">
+          {/* Tab Navigation + Single Editable Target % Slot */}
+          <div className="px-6 pt-3 border-b border-[#F4EDE0]/10 flex flex-wrap items-center justify-between gap-3 bg-[#090e1a]/80 shrink-0">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('tracker')}
-                className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 cursor-pointer ${
+                className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap ${
                   activeTab === 'tracker'
                     ? 'border-[#F4EDE0] text-[#F4EDE0] bg-[#F4EDE0]/10'
                     : 'border-transparent text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
                 }`}
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Attendance & Leave Forecaster</span>
+                <span>Attendance Forecaster</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab('calendar')}
-                className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'calendar'
+                onClick={() => setActiveTab('setup')}
+                className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+                  activeTab === 'setup'
                     ? 'border-[#F4EDE0] text-[#F4EDE0] bg-[#F4EDE0]/10'
                     : 'border-transparent text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
                 }`}
               >
-                <Calendar className="w-4 h-4" />
-                <span>Academic Calendar & Holidays</span>
-                {config.calendarFileName && (
-                  <span className="w-2 h-2 rounded-full bg-[#F4EDE0] animate-pulse" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('timetable')}
-                className={`px-4 py-2.5 text-xs font-bold rounded-t-xl transition-all border-b-2 flex items-center gap-2 cursor-pointer ${
-                  activeTab === 'timetable'
-                    ? 'border-[#F4EDE0] text-[#F4EDE0] bg-[#F4EDE0]/10'
-                    : 'border-transparent text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
-                }`}
-              >
-                <Clock className="w-4 h-4" />
-                <span>Weekly Timetable</span>
-                {config.timetableFileName && (
-                  <span className="w-2 h-2 rounded-full bg-[#F4EDE0] animate-pulse" />
-                )}
+                <UploadCloud className="w-4 h-4" />
+                <span>Documents & Schedule</span>
+                <span
+                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
+                    hasBothDocs
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                      : 'bg-[#F4EDE0]/10 text-[#F4EDE0]/70 border-[#F4EDE0]/20'
+                  }`}
+                >
+                  {(hasCalendarDoc ? 1 : 0) + (hasTimetableDoc ? 1 : 0)}/2
+                </span>
               </button>
             </div>
 
-            {/* Quick Target Attendance Criteria Switcher */}
-            <div className="hidden sm:flex items-center gap-1.5 pb-2">
-              <span className="text-[11px] text-[#F4EDE0]/70 font-semibold mr-1">Target %:</span>
-              <button
-                type="button"
-                onClick={() => handleTargetChange('75')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  targetPreset === '75'
-                    ? 'bg-[#F4EDE0] text-[#14213D] border border-[#F4EDE0] shadow-sm font-bold'
-                    : 'bg-[#090e1a]/80 text-[#F4EDE0]/70 hover:text-[#F4EDE0] border border-[#F4EDE0]/15'
-                }`}
-                title="Standard university mandatory minimum"
+            {/* Single Editable Target % Slot (Default 75%) */}
+            <div className="flex items-center gap-2 pb-2 shrink-0">
+              <label
+                htmlFor="attendance-target-input"
+                className="text-xs text-[#F4EDE0]/75 font-semibold whitespace-nowrap"
               >
-                75% (Min)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTargetChange('85')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  targetPreset === '85'
-                    ? 'bg-[#F4EDE0] text-[#14213D] border border-[#F4EDE0] shadow-sm font-bold'
-                    : 'bg-[#090e1a]/80 text-[#F4EDE0]/70 hover:text-[#F4EDE0] border border-[#F4EDE0]/15'
-                }`}
-                title="Safe distinction zone without medical certificates"
-              >
-                85% (Safe)
-              </button>
-              <button
-                type="button"
-                onClick={() => handleTargetChange('custom')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  targetPreset === 'custom'
-                    ? 'bg-[#F4EDE0] text-[#14213D] border border-[#F4EDE0] shadow-sm font-bold'
-                    : 'bg-[#090e1a]/80 text-[#F4EDE0]/70 hover:text-[#F4EDE0] border border-[#F4EDE0]/15'
-                }`}
-                title="Set custom n% target"
-              >
-                Custom {targetPreset === 'custom' ? `(${customTarget}%)` : 'n%'}
-              </button>
+                Target %:
+              </label>
+              <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#090e1a]/80 border border-[#F4EDE0]/20 focus-within:border-[#F4EDE0]/50 transition-colors">
+                <input
+                  id="attendance-target-input"
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={targetInput}
+                  onChange={(e) => handleTargetInputChange(e.target.value)}
+                  onBlur={handleTargetBlur}
+                  className="w-11 bg-transparent text-center font-mono font-bold text-xs text-[#F4EDE0] focus:outline-none"
+                  title="Edit required attendance percentage (default 75%)"
+                />
+                <span className="text-xs font-mono font-bold text-[#F4EDE0]/65">%</span>
+              </div>
             </div>
           </div>
 
-          {/* Tab 1: Live Tracker & Leave Forecaster */}
+          {/* Tab 1: Clean Attendance & Leave Forecaster */}
           {activeTab === 'tracker' && (
-            <div className="p-6 overflow-y-auto space-y-5">
-              {/* Target Percentage Slider (if custom) */}
-              {targetPreset === 'custom' && (
-                <div className="p-4 rounded-2xl bg-[#14213D]/60 border border-[#F4EDE0]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 animate-fadeIn">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-xl bg-[#F4EDE0]/10 text-[#F4EDE0] flex items-center justify-center">
-                      <Sliders className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <strong className="text-sm text-[#F4EDE0] block font-bold">
-                        Custom Attendance Target: {customTarget}%
-                      </strong>
-                      <span className="text-xs text-[#F4EDE0]/70">
-                        Drag slider or type custom target percentage to recalculate safe leave margins for all subjects.
-                      </span>
-                    </div>
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-4">
+              {!hasBothDocs && (
+                <div className="px-4 py-3 rounded-2xl bg-[#14213D]/50 border border-[#F4EDE0]/15 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-center gap-2.5 text-[#F4EDE0]/80">
+                    <Sparkles className="w-4 h-4 text-[#F4EDE0] shrink-0" />
+                    <span>
+                      Upload both your <strong>Academic Calendar</strong> and <strong>Weekly Timetable</strong> together to auto-calculate semester classes with AI.
+                    </span>
                   </div>
-
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="range"
-                      min={50}
-                      max={95}
-                      step={1}
-                      value={customTarget}
-                      onChange={(e) => handleTargetChange('custom', parseInt(e.target.value, 10))}
-                      className="w-40 accent-[#F4EDE0] cursor-pointer"
-                    />
-                    <div className="flex items-center gap-1 font-mono font-bold text-[#F4EDE0] bg-[#090e1a] px-3 py-1.5 rounded-xl border border-[#F4EDE0]/15">
-                      <input
-                        type="number"
-                        min={50}
-                        max={95}
-                        value={customTarget}
-                        onChange={(e) =>
-                          handleTargetChange(
-                            'custom',
-                            Math.max(50, Math.min(95, parseInt(e.target.value, 10) || 75))
-                          )
-                        }
-                        className="w-10 bg-transparent text-center focus:outline-none text-[#F4EDE0]"
-                      />
-                      <span className="text-xs text-[#F4EDE0]/60">%</span>
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('setup')}
+                    className="px-3.5 py-1.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shrink-0 cursor-pointer shadow-xs self-start sm:self-auto"
+                  >
+                    Upload Documents →
+                  </button>
                 </div>
               )}
 
-              {/* Subject Attendance Cards Grid */}
-              <div className="space-y-4">
+              {/* Subject Attendance Cards */}
+              <div className="space-y-3.5">
                 {subjectAnalyses.map((analysis) => {
                   const isAdjustOpen = expandedAdjustSubjectId === analysis.id;
                   const rec =
@@ -1209,85 +1165,93 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                   return (
                     <div
                       key={analysis.id}
-                      className={`rounded-2xl border p-4 sm:p-5 transition-all glass-card ${
+                      className={`rounded-2xl border p-4 sm:p-5 transition-all glass-card space-y-3.5 ${
                         analysis.isShortage
                           ? 'border-rose-500/40 bg-gradient-to-br from-[#090e1a]/95 via-rose-950/20 to-[#14213D]/90'
                           : analysis.canBunkMore <= 1
                           ? 'border-amber-500/40 bg-gradient-to-br from-[#090e1a]/95 via-amber-950/15 to-[#14213D]/90'
-                          : isLab
-                          ? 'border-[#F4EDE0]/20 bg-gradient-to-br from-[#090e1a]/90 via-[#14213D]/40 to-[#090e1a]/90 hover:border-[#F4EDE0]/35'
                           : 'border-[#F4EDE0]/15 hover:border-[#F4EDE0]/35 bg-[#14213D]/40'
                       }`}
                     >
-                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        {/* Left: Subject Info & Badge */}
-                        <div className="space-y-1.5 flex-1 min-w-[240px]">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono font-bold px-2.5 py-0.5 rounded-lg bg-[#F4EDE0]/10 text-[#F4EDE0] border border-[#F4EDE0]/20 text-xs">
+                      {/* Row 1: Subject Title, Meta Badges & Live Percentage */}
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono font-bold px-2 py-0.5 rounded-lg bg-[#F4EDE0]/12 text-[#F4EDE0] border border-[#F4EDE0]/20 text-[11px]">
                               {analysis.subjectCode}
                             </span>
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-[#090e1a]/80 text-[#F4EDE0]/60 border border-[#F4EDE0]/10">
-                              {analysis.credits} Credits
+                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-[#090e1a]/70 text-[#F4EDE0]/70 border border-[#F4EDE0]/10">
+                              {analysis.credits} Cr
                             </span>
-
-                            {/* Component Type Badge */}
-                            {isLab ? (
-                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-[#F4EDE0]/20 border-[#F4EDE0]/30 text-[#F4EDE0] flex items-center gap-1">
-                                <FlaskConical className="w-3 h-3" />
-                                <span>Practical / Lab</span>
-                              </span>
-                            ) : (
-                              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full border bg-[#14213D] border-[#F4EDE0]/20 text-[#F4EDE0] flex items-center gap-1">
-                                <BookOpen className="w-3 h-3" />
-                                <span>Theory</span>
-                              </span>
-                            )}
-
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-[#14213D]/70 border-[#F4EDE0]/20 text-[#F4EDE0] flex items-center gap-1">
+                              {isLab ? (
+                                <>
+                                  <FlaskConical className="w-3 h-3" />
+                                  <span>Practical / Lab</span>
+                                </>
+                              ) : (
+                                <>
+                                  <BookOpen className="w-3 h-3" />
+                                  <span>Theory</span>
+                                </>
+                              )}
+                            </span>
                             <span
                               className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${analysis.statusBadge.color}`}
                             >
                               {analysis.statusBadge.label}
                             </span>
                           </div>
-                          <h4 className="text-base font-bold text-[#F4EDE0] tracking-wide">
+
+                          <h4 className="text-sm sm:text-base font-bold text-[#F4EDE0] leading-snug">
                             {analysis.subjectName}
                           </h4>
-                          <p className="text-xs text-[#F4EDE0]/70">
-                            Scheduled: <strong className="text-[#F4EDE0]">{analysis.totalScheduledClasses}</strong> {isLab ? 'lab sessions' : 'classes'} in semester • Conducted so far: <strong className="text-[#F4EDE0]">{analysis.conductedClasses}</strong>
+
+                          <p className="text-[11px] text-[#F4EDE0]/65">
+                            Scheduled: <strong className="text-[#F4EDE0]">{analysis.totalScheduledClasses}</strong> • Conducted so far:{' '}
+                            <strong className="text-[#F4EDE0]">{analysis.conductedClasses}</strong>
                             {analysis.cancelledClasses > 0 && (
-                              <span className="text-[#F4EDE0] font-semibold ml-1">
+                              <span className="text-[#F4EDE0]/85 font-semibold ml-1">
                                 ({analysis.cancelledClasses} cancelled)
                               </span>
                             )}
                           </p>
                         </div>
 
-                        {/* Middle: Attendance Progress & Attended Counter */}
-                        <div className="flex items-center gap-5 sm:gap-6 bg-[#090e1a]/80 p-3 rounded-2xl border border-[#F4EDE0]/10 shrink-0">
-                          {/* Attendance Percentage Display */}
-                          <div className="text-center min-w-[85px]">
-                            <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 block tracking-wider">
-                              Attendance
-                            </span>
-                            <div
-                              className={`text-2xl sm:text-3xl font-black font-heading ${
-                                analysis.currentPercentage >= effectiveTarget
-                                    ? 'text-[#F4EDE0]'
-                                    : 'text-rose-400'
-                              }`}
-                            >
-                              {analysis.currentPercentage}%
-                            </div>
-                            <span className="text-[10px] text-[#F4EDE0]/60 block font-mono">
-                              {analysis.attendedClasses} / {analysis.conductedClasses}
-                            </span>
+                        {/* Compact Percentage Pill */}
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 px-4 py-2.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/12 shrink-0 min-w-[115px]">
+                          <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/55 tracking-wider">
+                            Attendance
+                          </span>
+                          <div
+                            className={`text-2xl font-black font-heading leading-none ${
+                              analysis.currentPercentage >= effectiveTarget
+                                ? 'text-[#F4EDE0]'
+                                : 'text-rose-400'
+                            }`}
+                          >
+                            {analysis.currentPercentage}%
                           </div>
+                          <span className="text-[11px] text-[#F4EDE0]/65 font-mono">
+                            {analysis.attendedClasses} / {analysis.conductedClasses}
+                          </span>
+                        </div>
+                      </div>
 
-                          {/* Interactive Attended Stepper */}
-                          <div className="space-y-1">
-                            <span className="text-[10px] text-[#F4EDE0]/60 block font-semibold text-center">
-                              {isLab ? 'Lab Sessions Present' : 'Classes Present'}
-                            </span>
+                      {/* Row 2: Unified Present Stepper + Leave Allowance Box */}
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                        {/* Left (5 cols): Attended Stepper & Cancellation Adjustment Trigger */}
+                        <div className="md:col-span-5 p-3.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/10 flex flex-col justify-between gap-2.5">
+                          <div className="flex items-center justify-between gap-3">
+                            <div>
+                              <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 block tracking-wider">
+                                {isLab ? 'Labs Present' : 'Classes Present'}
+                              </span>
+                              <span className="text-[11px] text-[#F4EDE0]/55 font-mono">
+                                Total: {analysis.totalClassesInSemester} {isLab ? 'labs' : 'classes'}
+                              </span>
+                            </div>
+
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -1325,67 +1289,19 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                               </button>
                             </div>
                           </div>
-                        </div>
 
-                        {/* Right: Leave Allowance Forecaster Box */}
-                        <div className="p-3.5 rounded-2xl bg-[#090e1a]/80 border border-[#F4EDE0]/10 min-w-[260px] flex flex-col justify-between">
-                          <div>
-                            <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider block">
-                              Leave Allowance ({effectiveTarget}% Target)
-                            </span>
-
-                            {!analysis.isShortage ? (
-                              <div className="mt-1 space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-xl font-extrabold text-[#F4EDE0] font-heading">
-                                    {analysis.canBunkMore} More {isLab ? (analysis.canBunkMore === 1 ? 'Lab' : 'Labs') : (analysis.canBunkMore === 1 ? 'Leave' : 'Leaves')}
-                                  </span>
-                                  <span className="text-xs text-[#F4EDE0]/70 font-medium">Safe</span>
-                                </div>
-                                <p className="text-[11px] text-[#F4EDE0]/70 leading-tight">
-                                  You can safely take{' '}
-                                  <strong className="text-[#F4EDE0]">{analysis.canBunkMore}</strong>{' '}
-                                  more {isLab ? (analysis.canBunkMore === 1 ? 'lab session' : 'lab sessions') : (analysis.canBunkMore === 1 ? 'leave' : 'leaves')} across the semester and finish at or above{' '}
-                                  {effectiveTarget}%.
-                                </p>
-                                {analysis.immediateBunkSafe > 0 && (
-                                  <p className="text-[10px] text-[#F4EDE0]/80 font-medium pt-0.5">
-                                    ⚡ Can skip next {analysis.immediateBunkSafe} {isLab ? 'lab sessions' : 'classes'} right now without falling below {effectiveTarget}% today.
-                                  </p>
-                                )}
-                              </div>
-                            ) : (
-                              <div className="mt-1 space-y-1">
-                                <div className="flex items-center gap-1.5 text-rose-400 font-bold text-sm">
-                                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                                  <span>Shortage: Need Next {analysis.consecutiveClassesNeeded} {isLab ? 'Labs' : 'Classes'}!</span>
-                                </div>
-                                <p className="text-[11px] text-rose-200/90 leading-tight">
-                                  Attend the next{' '}
-                                  <strong className="text-rose-100 font-bold">
-                                    {analysis.consecutiveClassesNeeded} consecutive {isLab ? (analysis.consecutiveClassesNeeded === 1 ? 'lab session' : 'lab sessions') : (analysis.consecutiveClassesNeeded === 1 ? 'class' : 'classes')}
-                                  </strong>{' '}
-                                  without missing any to restore {effectiveTarget}%.
-                                </p>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Adjust Conducted / Cancellation Toggle */}
-                          <div className="pt-2 mt-2 border-t border-[#F4EDE0]/10 flex items-center justify-between">
+                          <div className="pt-2 border-t border-[#F4EDE0]/10 flex items-center justify-between">
                             <button
                               type="button"
                               onClick={() =>
-                                setExpandedAdjustSubjectId(
-                                  isAdjustOpen ? null : analysis.id
-                                )
+                                setExpandedAdjustSubjectId(isAdjustOpen ? null : analysis.id)
                               }
                               className="text-[11px] text-[#F4EDE0]/80 hover:text-[#F4EDE0] font-medium flex items-center gap-1 transition-colors cursor-pointer"
                             >
                               <span>
                                 {hasConductedOverride
                                   ? `Conducted Overridden (${analysis.conductedClasses})`
-                                  : `Faculty cancelled ${isLab ? 'labs' : 'classes'}? Adjust`}
+                                  : `Classes cancelled? Adjust conducted`}
                               </span>
                               {isAdjustOpen ? (
                                 <ChevronUp className="w-3.5 h-3.5" />
@@ -1393,17 +1309,71 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                                 <ChevronDown className="w-3.5 h-3.5" />
                               )}
                             </button>
-
-                            <span className="text-[10px] text-[#F4EDE0]/50 font-mono">
-                              Total: {analysis.totalClassesInSemester} {isLab ? 'labs' : 'classes'}
-                            </span>
                           </div>
+                        </div>
+
+                        {/* Right (7 cols): Leave Allowance Forecaster Box */}
+                        <div className="md:col-span-7 p-3.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/10 flex flex-col justify-center">
+                          <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider block">
+                            Leave Allowance ({effectiveTarget}% Target)
+                          </span>
+
+                          {!analysis.isShortage ? (
+                            <div className="mt-1 space-y-1">
+                              <div className="flex items-baseline gap-2">
+                                <span className="text-lg sm:text-xl font-extrabold text-[#F4EDE0] font-heading">
+                                  {analysis.canBunkMore} More{' '}
+                                  {isLab
+                                    ? analysis.canBunkMore === 1
+                                      ? 'Lab'
+                                      : 'Labs'
+                                    : analysis.canBunkMore === 1
+                                    ? 'Leave'
+                                    : 'Leaves'}
+                                </span>
+                                <span className="text-xs text-[#F4EDE0]/70 font-medium">Safe</span>
+                              </div>
+                              <p className="text-[11px] text-[#F4EDE0]/70 leading-snug">
+                                Safe to take <strong className="text-[#F4EDE0]">{analysis.canBunkMore}</strong>{' '}
+                                more {isLab ? 'lab' : 'class'} {analysis.canBunkMore === 1 ? 'leave' : 'leaves'} across the semester and finish ≥ {effectiveTarget}%.
+                                {analysis.immediateBunkSafe > 0 && (
+                                  <span className="block text-[10px] text-[#F4EDE0]/85 font-medium mt-0.5">
+                                    ⚡ Can skip next {analysis.immediateBunkSafe} {isLab ? 'labs' : 'classes'} today without dropping below {effectiveTarget}%.
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                          ) : (
+                            <div className="mt-1 space-y-1">
+                              <div className="flex items-center gap-1.5 text-rose-400 font-bold text-sm">
+                                <AlertTriangle className="w-4 h-4 shrink-0" />
+                                <span>
+                                  Shortage: Attend Next {analysis.consecutiveClassesNeeded}{' '}
+                                  {isLab ? 'Labs' : 'Classes'}!
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-rose-200/90 leading-snug">
+                                Attend the next{' '}
+                                <strong className="font-bold">
+                                  {analysis.consecutiveClassesNeeded} consecutive{' '}
+                                  {isLab
+                                    ? analysis.consecutiveClassesNeeded === 1
+                                      ? 'lab session'
+                                      : 'lab sessions'
+                                    : analysis.consecutiveClassesNeeded === 1
+                                    ? 'class'
+                                    : 'classes'}
+                                </strong>{' '}
+                                without missing any to restore {effectiveTarget}%.
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </div>
 
                       {/* Expandable Class Cancellation & Conducted Override Section */}
                       {isAdjustOpen && (
-                        <div className="mt-4 pt-4 border-t border-[#F4EDE0]/10 bg-[#090e1a]/90 p-4 rounded-xl space-y-3 animate-fadeIn text-xs">
+                        <div className="pt-4 border-t border-[#F4EDE0]/10 bg-[#090e1a]/80 p-4 rounded-xl space-y-3 animate-fadeIn text-xs">
                           <div className="flex items-center gap-2 text-[#F4EDE0] font-bold">
                             <Info className="w-4 h-4" />
                             <span>
@@ -1415,7 +1385,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                             <strong className="text-[#F4EDE0]">
                               {analysis.scheduledTillToday} {isLab ? 'lab sessions' : 'classes'}
                             </strong>{' '}
-                            up to today. If faculty was on leave or {isLab ? 'lab sessions were cancelled' : 'classes were cancelled'}, enter the actual conducted count below. The website will automatically update the total semester count accordingly!
+                            up to today. Enter the actual conducted count below if sessions were cancelled.
                           </p>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -1450,9 +1420,6 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                                   </button>
                                 )}
                               </div>
-                              <span className="text-[10px] text-[#F4EDE0]/50 mt-1 block">
-                                Leave empty to use automatic schedule count ({analysis.scheduledTillToday}).
-                              </span>
                             </div>
 
                             <div>
@@ -1469,9 +1436,6 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                                 }
                                 className="w-full px-3 py-1.5 rounded-lg bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] font-mono focus:outline-none focus:border-[#F4EDE0]"
                               />
-                              <span className="text-[10px] text-[#F4EDE0]/50 mt-1 block">
-                                Automatically computed as {analysis.totalClassesInSemester} {isLab ? 'sessions' : 'classes'} based on calendar working days minus cancellations.
-                              </span>
                             </div>
                           </div>
                         </div>
@@ -1489,114 +1453,219 @@ export const AttendancePlannerModal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Tab 2: Academic Calendar & Holidays */}
-          {activeTab === 'calendar' && (
-            <div className="p-6 overflow-y-auto space-y-6">
-              {/* AI Assistant Banner */}
-              <div className="p-4 rounded-2xl bg-[#14213D]/60 border border-[#F4EDE0]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#F4EDE0]/10 text-[#F4EDE0] flex items-center justify-center shrink-0">
-                    <Bot className="w-5 h-5" />
-                  </div>
+          {/* Tab 2: Unified Documents Upload, AI Scanner & Schedule Configuration */}
+          {activeTab === 'setup' && (
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-6">
+              {/* Unified Section: Upload Academic Calendar & Weekly Timetable Together */}
+              <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/20 bg-[#14213D]/50 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h5 className="font-bold text-sm text-[#F4EDE0]">
-                      AI Academic Calendar Scanner
-                    </h5>
-                    <p className="text-xs text-[#F4EDE0]/70">
-                      Upload your college's official calendar circular below. Gemini AI will automatically extract the start date, end date, and all holidays!
+                    <div className="flex items-center gap-2">
+                      <h4 className="text-sm sm:text-base font-bold font-heading text-[#F4EDE0]">
+                        Upload Academic Calendar & Weekly Timetable
+                      </h4>
+                      <span
+                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                          hasBothDocs
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                            : 'bg-[#F4EDE0]/10 text-[#F4EDE0]/75 border-[#F4EDE0]/20'
+                        }`}
+                      >
+                        {hasBothDocs
+                          ? '2 / 2 Ready for AI'
+                          : `${(hasCalendarDoc ? 1 : 0) + (hasTimetableDoc ? 1 : 0)} / 2 Uploaded`}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#F4EDE0]/70 mt-0.5">
+                      {hasBothDocs
+                        ? 'Both documents are uploaded! Click "Scan Both with AI" to automatically extract dates, holidays, and class periods.'
+                        : 'Upload both your Academic Calendar and Weekly Timetable below to unlock AI Scan.'}
                     </p>
                   </div>
+
+                  <button
+                    type="button"
+                    onClick={handleTriggerAiScan}
+                    disabled={isAiScanning || !hasBothDocs}
+                    className="px-4 py-2.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shadow-md transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-40 disabled:pointer-events-none cursor-pointer self-start sm:self-auto"
+                    title={
+                      hasBothDocs
+                        ? 'Scan both Academic Calendar & Weekly Timetable with Gemini AI'
+                        : 'Upload both Calendar and Timetable first'
+                    }
+                  >
+                    {isAiScanning ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Scanning Both...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Wand2 className="w-3.5 h-3.5 text-[#14213D]" />
+                        <span>Scan Both with AI</span>
+                      </>
+                    )}
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleTriggerAiScan}
-                  disabled={isAiScanning || !config.calendarFileDataUrl}
-                  className="px-4 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shadow-md shadow-[#14213D]/40 transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                >
-                  <Wand2 className="w-3.5 h-3.5 text-[#14213D]" />
-                  <span>Scan Calendar with AI</span>
-                </button>
-              </div>
+                {/* Side-by-Side Upload Cards (Calendar + Timetable in SAME section) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Card 1: Academic Calendar Upload */}
+                  <div className="p-4 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/15 flex flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-[#F4EDE0]/12 border border-[#F4EDE0]/20 flex items-center justify-center text-[#F4EDE0] shrink-0">
+                          <Calendar className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h5 className="text-xs font-bold text-[#F4EDE0]">
+                            1. Academic Calendar
+                          </h5>
+                          <p className="text-[11px] text-[#F4EDE0]/60">
+                            Semester start/end dates & holiday list (PDF/Image)
+                          </p>
+                        </div>
+                      </div>
+                      {config.calendarFileName && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFile('calendar')}
+                          className="p-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition-colors cursor-pointer shrink-0"
+                          title="Remove Academic Calendar"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
 
-              {/* Academic Calendar Document Attachment / Upload */}
-              <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/15 bg-[#14213D]/40 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#F4EDE0]/10 border border-[#F4EDE0]/25 flex items-center justify-center text-[#F4EDE0]">
-                      <UploadCloud className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-[#F4EDE0]">
-                        Upload Academic Calendar Document
-                      </h4>
-                      <p className="text-xs text-[#F4EDE0]/60">
-                        Upload your official college PDF or image calendar for AI to read
-                      </p>
-                    </div>
+                    {config.calendarFileName ? (
+                      <div className="p-2.5 rounded-xl bg-[#14213D]/60 border border-[#F4EDE0]/15 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText className="w-4 h-4 text-[#F4EDE0] shrink-0" />
+                          <span className="text-xs font-medium text-[#F4EDE0] truncate">
+                            {config.calendarFileName}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {config.calendarFileDataUrl && (
+                            <a
+                              href={config.calendarFileDataUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/20 text-[11px] font-semibold flex items-center gap-1"
+                            >
+                              <span>Preview</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                          <label className="px-2.5 py-1 rounded-lg bg-[#F4EDE0] hover:bg-white text-[#14213D] text-[11px] font-bold cursor-pointer">
+                            Replace
+                            <input
+                              type="file"
+                              accept=".pdf,image/*"
+                              onChange={(e) => handleFileUpload(e, 'calendar')}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="p-4 rounded-xl border border-dashed border-[#F4EDE0]/25 hover:border-[#F4EDE0]/50 bg-[#14213D]/40 hover:bg-[#14213D]/60 transition-all text-center cursor-pointer flex flex-col items-center gap-1.5">
+                        <UploadCloud className="w-5 h-5 text-[#F4EDE0]/80" />
+                        <span className="text-xs font-bold text-[#F4EDE0]">
+                          Upload Academic Calendar
+                        </span>
+                        <span className="text-[10px] text-[#F4EDE0]/55">
+                          PDF, PNG, JPG, or WEBP
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,image/*"
+                          onChange={(e) => handleFileUpload(e, 'calendar')}
+                          className="hidden"
+                        />
+                      </label>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <label className="px-4 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-md shadow-[#14213D]/40">
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>{config.calendarFileName ? 'Replace File' : 'Upload File (PDF/Image)'}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,image/*"
-                        onChange={(e) => handleFileUpload(e, 'calendar')}
-                        className="hidden"
-                      />
-                    </label>
-                    {config.calendarFileName && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFile('calendar')}
-                        className="p-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 transition-colors cursor-pointer"
-                        title="Remove uploaded document"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                  {/* Card 2: Weekly Timetable Upload */}
+                  <div className="p-4 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/15 flex flex-col justify-between gap-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-[#F4EDE0]/12 border border-[#F4EDE0]/20 flex items-center justify-center text-[#F4EDE0] shrink-0">
+                          <Clock className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h5 className="text-xs font-bold text-[#F4EDE0]">
+                            2. Weekly Timetable
+                          </h5>
+                          <p className="text-[11px] text-[#F4EDE0]/60">
+                            Class periods & practical/lab slots (PDF/Image)
+                          </p>
+                        </div>
+                      </div>
+                      {config.timetableFileName && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFile('timetable')}
+                          className="p-1.5 rounded-lg bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition-colors cursor-pointer shrink-0"
+                          title="Remove Weekly Timetable"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {config.timetableFileName ? (
+                      <div className="p-2.5 rounded-xl bg-[#14213D]/60 border border-[#F4EDE0]/15 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <FileText className="w-4 h-4 text-[#F4EDE0] shrink-0" />
+                          <span className="text-xs font-medium text-[#F4EDE0] truncate">
+                            {config.timetableFileName}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {config.timetableFileDataUrl && (
+                            <a
+                              href={config.timetableFileDataUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/20 text-[11px] font-semibold flex items-center gap-1"
+                            >
+                              <span>Preview</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          )}
+                          <label className="px-2.5 py-1 rounded-lg bg-[#F4EDE0] hover:bg-white text-[#14213D] text-[11px] font-bold cursor-pointer">
+                            Replace
+                            <input
+                              type="file"
+                              accept=".pdf,image/*"
+                              onChange={(e) => handleFileUpload(e, 'timetable')}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ) : (
+                      <label className="p-4 rounded-xl border border-dashed border-[#F4EDE0]/25 hover:border-[#F4EDE0]/50 bg-[#14213D]/40 hover:bg-[#14213D]/60 transition-all text-center cursor-pointer flex flex-col items-center gap-1.5">
+                        <UploadCloud className="w-5 h-5 text-[#F4EDE0]/80" />
+                        <span className="text-xs font-bold text-[#F4EDE0]">
+                          Upload Weekly Timetable
+                        </span>
+                        <span className="text-[10px] text-[#F4EDE0]/55">
+                          PDF, PNG, JPG, or WEBP
+                        </span>
+                        <input
+                          type="file"
+                          accept=".pdf,image/*"
+                          onChange={(e) => handleFileUpload(e, 'timetable')}
+                          className="hidden"
+                        />
+                      </label>
                     )}
                   </div>
                 </div>
-
-                {config.calendarFileName && (
-                  <div className="p-3.5 rounded-xl bg-[#090e1a]/80 border border-[#F4EDE0]/20 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <FileText className="w-5 h-5 text-[#F4EDE0]" />
-                      <div>
-                        <span className="text-xs font-semibold text-[#F4EDE0] block">
-                          {config.calendarFileName}
-                        </span>
-                        <span className="text-[10px] text-emerald-400 font-mono">
-                          Ready for AI scanning & date extraction
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleTriggerAiScan}
-                        disabled={isAiScanning}
-                        className="px-3 py-1.5 rounded-lg bg-[#F4EDE0] hover:bg-white text-[#14213D] text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-[#14213D]" />
-                        <span>AI Scan</span>
-                      </button>
-                      {config.calendarFileDataUrl && (
-                        <a
-                          href={config.calendarFileDataUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0] border border-[#F4EDE0]/20 text-xs font-semibold flex items-center gap-1 transition-colors"
-                        >
-                          <span>Preview</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* Calendar Dates & Working Days Configuration */}
@@ -1607,9 +1676,6 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                     <Calendar className="w-4 h-4 text-[#F4EDE0]" />
                     <span>Semester Working Period</span>
                   </div>
-                  <p className="text-xs text-[#F4EDE0]/70 leading-relaxed">
-                    Start and end dates extracted by AI or entered manually. All working days between these dates are computed automatically.
-                  </p>
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -1638,7 +1704,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                   </div>
 
                   <div className="p-3 rounded-xl bg-[#090e1a]/80 border border-[#F4EDE0]/15 text-xs text-[#F4EDE0] flex items-center justify-between">
-                    <span>Total Calculated Working Days in Semester:</span>
+                    <span>Calculated Working Days in Semester:</span>
                     <strong className="font-mono text-sm">{totalWorkingDays} Days</strong>
                   </div>
                 </div>
@@ -1685,7 +1751,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                       <span>Holidays & University Vacations ({(config.holidays || []).length})</span>
                     </h4>
                     <p className="text-xs text-[#F4EDE0]/70 mt-0.5">
-                      Classes falling on holidays are automatically deducted from the total semester class count.
+                      Classes falling on holidays are automatically deducted from total semester classes.
                     </p>
                   </div>
 
@@ -1701,7 +1767,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                 </div>
 
                 {/* Add Custom Holiday Row */}
-                <form onSubmit={handleAddHoliday} className="flex flex-col sm:flex-row gap-2 pt-2">
+                <form onSubmit={handleAddHoliday} className="flex flex-col sm:flex-row gap-2 pt-1">
                   <input
                     type="date"
                     required
@@ -1726,7 +1792,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                 </form>
 
                 {/* Holiday Tags */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 max-h-56 overflow-y-auto pr-1">
                   {(config.holidays || []).map((h) => (
                     <div
                       key={h.id}
@@ -1750,344 +1816,234 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                   ))}
                 </div>
               </div>
-            </div>
-          )}
 
-          {/* Tab 3: Weekly Timetable */}
-          {activeTab === 'timetable' && (
-            <div className="p-6 overflow-y-auto space-y-6">
-              {/* AI Timetable Assistant Banner */}
-              <div className="p-4 rounded-2xl bg-[#14213D]/60 border border-[#F4EDE0]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#F4EDE0]/10 text-[#F4EDE0] flex items-center justify-center shrink-0">
-                    <Bot className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h5 className="font-bold text-sm text-[#F4EDE0]">
-                      AI Timetable Scanner & Subject Mapper
-                    </h5>
-                    <p className="text-xs text-[#F4EDE0]/70">
-                      Upload a photo or PDF of your weekly timetable. Gemini AI will read every period and automatically assign classes to your registered subjects!
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleTriggerAiScan}
-                  disabled={isAiScanning || !config.timetableFileDataUrl}
-                  className="px-4 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shadow-md shadow-[#14213D]/40 transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                >
-                  <Wand2 className="w-3.5 h-3.5 text-[#14213D]" />
-                  <span>Scan Timetable with AI</span>
-                </button>
-              </div>
-
-              {/* Timetable Document Attachment */}
+              {/* Weekly Timetable Matrix */}
               <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/15 bg-[#14213D]/40 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#F4EDE0]/10 border border-[#F4EDE0]/25 flex items-center justify-center text-[#F4EDE0]">
-                      <Clock className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <h4 className="text-sm font-bold text-[#F4EDE0]">
-                        Upload Weekly Timetable Document
-                      </h4>
-                      <p className="text-xs text-[#F4EDE0]/60">
-                        Upload your section timetable PDF or image for AI parsing
-                      </p>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h4 className="text-sm font-bold text-[#F4EDE0]">Weekly Timetable Matrix</h4>
+                    <p className="text-xs text-[#F4EDE0]/70">
+                      Auto-populated by AI from your uploaded timetable or customizable below.
+                    </p>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <label className="px-4 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 shadow-md shadow-[#14213D]/40">
-                      <UploadCloud className="w-3.5 h-3.5" />
-                      <span>{config.timetableFileName ? 'Replace File' : 'Upload File (PDF/Image)'}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,image/*"
-                        onChange={(e) => handleFileUpload(e, 'timetable')}
-                        className="hidden"
-                      />
-                    </label>
-                    {config.timetableFileName && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveFile('timetable')}
-                        className="p-2 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 transition-colors cursor-pointer"
-                        title="Remove uploaded timetable"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {config.timetableFileName && (
-                  <div className="p-3.5 rounded-xl bg-[#090e1a]/80 border border-[#F4EDE0]/20 flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <FileText className="w-5 h-5 text-[#F4EDE0]" />
-                      <div>
-                        <span className="text-xs font-semibold text-[#F4EDE0] block">
-                          {config.timetableFileName}
-                        </span>
-                        <span className="text-[10px] text-[#F4EDE0]/80 font-mono">
-                          Ready for AI scanning & period mapping
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={handleTriggerAiScan}
-                        disabled={isAiScanning}
-                        className="px-3 py-1.5 rounded-lg bg-[#F4EDE0] hover:bg-white text-[#14213D] text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-[#14213D]" />
-                        <span>AI Scan</span>
-                      </button>
-                      {config.timetableFileDataUrl && (
-                        <a
-                          href={config.timetableFileDataUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0] border border-[#F4EDE0]/20 text-xs font-semibold flex items-center gap-1 transition-colors"
-                        >
-                          <span>Preview</span>
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Quick Actions Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl glass-card border border-[#F4EDE0]/15 bg-[#14213D]/40">
-                <div>
-                  <h4 className="text-sm font-bold text-[#F4EDE0]">Weekly Timetable Matrix</h4>
-                  <p className="text-xs text-[#F4EDE0]/70">
-                    Auto-populated by AI from your uploaded timetable or customizable below.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleAutoFillTimetable}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
-                    title="Auto assign weekly class frequency based on subject credits"
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Auto-Fill by Credits</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleClearTimetable}
-                    className="px-3 py-1.5 rounded-xl bg-[#090e1a]/80 hover:bg-[#090e1a] text-[#F4EDE0]/70 hover:text-[#F4EDE0] border border-[#F4EDE0]/10 text-xs font-medium transition-colors cursor-pointer"
-                  >
-                    Clear All
-                  </button>
-                </div>
-              </div>
-
-              {/* Add Class Period Form */}
-              <form onSubmit={handleAddSlot} className="p-4 rounded-2xl bg-[#090e1a]/80 border border-[#F4EDE0]/15 grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">
-                <div>
-                  <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Day of Week</label>
-                  <select
-                    value={slotDay}
-                    onChange={(e) => setSlotDay(e.target.value as DayOfWeek)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] focus:outline-none focus:border-[#F4EDE0]"
-                  >
-                    {(config.workingDays || []).map((d) => (
-                      <option key={d} value={d}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Subject (From Cards)</label>
-                  <select
-                    value={slotSubjectId}
-                    onChange={(e) => setSlotSubjectId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] focus:outline-none focus:border-[#F4EDE0] truncate"
-                  >
-                    {safeSemester.subjects.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.code} - {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Class Type</label>
-                  <div className="flex rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 p-0.5">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSlotType('theory');
-                        setSlotTime(STANDARD_TIME_SLOTS[0]);
-                      }}
-                      className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                        slotType === 'theory'
-                          ? 'bg-[#F4EDE0] text-[#14213D] shadow'
-                          : 'text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
-                      }`}
+                      onClick={handleAutoFillTimetable}
+                      className="px-3.5 py-1.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                      title="Auto assign weekly class frequency based on subject credits"
                     >
-                      <BookOpen className="w-3 h-3" />
-                      <span>Theory</span>
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Auto-Fill by Credits</span>
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        setSlotType('practical');
-                        setSlotTime(PRACTICAL_TIME_SLOTS[0]);
-                      }}
-                      className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                        slotType === 'practical'
-                          ? 'bg-[#F4EDE0] text-[#14213D] shadow'
-                          : 'text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
-                      }`}
+                      onClick={handleClearTimetable}
+                      className="px-3 py-1.5 rounded-xl bg-[#090e1a]/80 hover:bg-[#090e1a] text-[#F4EDE0]/70 hover:text-[#F4EDE0] border border-[#F4EDE0]/10 text-xs font-medium transition-colors cursor-pointer"
                     >
-                      <FlaskConical className="w-3 h-3" />
-                      <span>Lab</span>
+                      Clear All
                     </button>
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Time Slot</label>
-                  <select
-                    value={slotTime}
-                    onChange={(e) => setSlotTime(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] focus:outline-none focus:border-[#F4EDE0]"
-                  >
-                    <optgroup label={slotType === 'practical' ? '🧪 Lab Sessions (2-3 Hours)' : '📖 Standard Class Hours'}>
-                      {(slotType === 'practical' ? PRACTICAL_TIME_SLOTS : STANDARD_TIME_SLOTS).map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label={slotType === 'practical' ? '📖 Standard Single Hours' : '🧪 Lab Sessions'}>
-                      {(slotType === 'practical' ? STANDARD_TIME_SLOTS : PRACTICAL_TIME_SLOTS).map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
-                </div>
-
-                <div className="flex items-end">
-                  <button
-                    type="submit"
-                    className="w-full py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Add Slot</span>
-                  </button>
-                </div>
-              </form>
-
-              {/* Timetable Weekly Columns Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-                {(config.workingDays || []).map((day) => {
-                  const daySlots = (config.timetable || []).filter((s) => s && s.day === day);
-                  return (
-                    <div
-                      key={day}
-                      className="p-3.5 rounded-2xl bg-[#090e1a]/80 border border-[#F4EDE0]/15 space-y-3 min-h-[160px] flex flex-col justify-between"
+                {/* Add Class Period Form */}
+                <form onSubmit={handleAddSlot} className="p-4 rounded-2xl bg-[#090e1a]/80 border border-[#F4EDE0]/15 grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">
+                  <div>
+                    <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Day of Week</label>
+                    <select
+                      value={slotDay}
+                      onChange={(e) => setSlotDay(e.target.value as DayOfWeek)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] focus:outline-none focus:border-[#F4EDE0]"
                     >
-                      <div>
-                        <div className="flex items-center justify-between pb-2 border-b border-[#F4EDE0]/10">
-                          <span className="font-heading font-extrabold text-sm text-[#F4EDE0]">
-                            {day}
-                          </span>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#14213D] text-[#F4EDE0]/80">
-                            {daySlots.length} {daySlots.length === 1 ? 'class' : 'classes'}
-                          </span>
-                        </div>
+                      {(config.workingDays || []).map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                        <div className="space-y-2 mt-3">
-                          {daySlots.map((slot) => {
-                            const sub = safeSemester.subjects.find((s) => s.id === slot.subjectId);
-                            const isLab = slot.type === 'practical';
-                            return (
-                              <div
-                                key={slot.id}
-                                className="p-2.5 rounded-xl border transition-all group flex items-start justify-between gap-1.5 bg-[#14213D]/50 border-[#F4EDE0]/15 hover:border-[#F4EDE0]/35"
-                              >
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-1.5 flex-wrap">
-                                    <span className="font-mono font-bold text-xs text-[#F4EDE0] block truncate">
-                                      {sub?.code || 'SUB'}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleToggleSlotType(slot.id)}
-                                      className="text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 cursor-pointer transition-colors bg-[#F4EDE0]/15 text-[#F4EDE0] border border-[#F4EDE0]/25 hover:bg-[#F4EDE0]/25"
-                                      title="Click to toggle Theory ↔ Practical/Lab"
-                                    >
-                                      {isLab ? (
-                                        <>
-                                          <FlaskConical className="w-2.5 h-2.5" />
-                                          <span>Lab</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <BookOpen className="w-2.5 h-2.5" />
-                                          <span>Theory</span>
-                                        </>
-                                      )}
-                                    </button>
-                                  </div>
-                                  <span className="text-[10px] text-[#F4EDE0]/70 block truncate mt-0.5">
-                                    {sub?.name || 'Subject'}
-                                  </span>
-                                  {slot.slotTime && (
-                                    <span className="text-[9px] font-mono block mt-0.5 text-[#F4EDE0]/80">
-                                      {slot.slotTime}
-                                    </span>
-                                  )}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteSlot(slot.id)}
-                                  className="text-[#F4EDE0]/40 hover:text-rose-400 opacity-60 group-hover:opacity-100 transition-opacity p-0.5 cursor-pointer shrink-0"
-                                  title="Remove slot"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            );
-                          })}
+                  <div>
+                    <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Subject (From Cards)</label>
+                    <select
+                      value={slotSubjectId}
+                      onChange={(e) => setSlotSubjectId(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] focus:outline-none focus:border-[#F4EDE0] truncate"
+                    >
+                      {safeSemester.subjects.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.code} - {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-                          {daySlots.length === 0 && (
-                            <div className="text-center py-6 text-[#F4EDE0]/40 text-[11px] italic">
-                              No classes
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
+                  <div>
+                    <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Class Type</label>
+                    <div className="flex rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 p-0.5">
                       <button
                         type="button"
                         onClick={() => {
-                          setSlotDay(day);
+                          setSlotType('theory');
+                          setSlotTime(STANDARD_TIME_SLOTS[0]);
                         }}
-                        className="w-full py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0]/80 hover:text-[#F4EDE0] text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-[#F4EDE0]/10"
+                        className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                          slotType === 'theory'
+                            ? 'bg-[#F4EDE0] text-[#14213D] shadow'
+                            : 'text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
+                        }`}
                       >
-                        <Plus className="w-3 h-3" /> Add Slot
+                        <BookOpen className="w-3 h-3" />
+                        <span>Theory</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSlotType('practical');
+                          setSlotTime(PRACTICAL_TIME_SLOTS[0]);
+                        }}
+                        className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer ${
+                          slotType === 'practical'
+                            ? 'bg-[#F4EDE0] text-[#14213D] shadow'
+                            : 'text-[#F4EDE0]/60 hover:text-[#F4EDE0]'
+                        }`}
+                      >
+                        <FlaskConical className="w-3 h-3" />
+                        <span>Lab</span>
                       </button>
                     </div>
-                  );
-                })}
+                  </div>
+
+                  <div>
+                    <label className="text-[#F4EDE0]/70 block mb-1 font-semibold">Time Slot</label>
+                    <select
+                      value={slotTime}
+                      onChange={(e) => setSlotTime(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] focus:outline-none focus:border-[#F4EDE0]"
+                    >
+                      <optgroup label={slotType === 'practical' ? '🧪 Lab Sessions (2-3 Hours)' : '📖 Standard Class Hours'}>
+                        {(slotType === 'practical' ? PRACTICAL_TIME_SLOTS : STANDARD_TIME_SLOTS).map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </optgroup>
+                      <optgroup label={slotType === 'practical' ? '📖 Standard Single Hours' : '🧪 Lab Sessions'}>
+                        {(slotType === 'practical' ? STANDARD_TIME_SLOTS : PRACTICAL_TIME_SLOTS).map((t) => (
+                          <option key={t} value={t}>
+                            {t}
+                          </option>
+                        ))}
+                      </optgroup>
+                    </select>
+                  </div>
+
+                  <div className="flex items-end">
+                    <button
+                      type="submit"
+                      className="w-full py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Slot</span>
+                    </button>
+                  </div>
+                </form>
+
+                {/* Timetable Weekly Columns Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                  {(config.workingDays || []).map((day) => {
+                    const daySlots = (config.timetable || []).filter((s) => s && s.day === day);
+                    return (
+                      <div
+                        key={day}
+                        className="p-3.5 rounded-2xl bg-[#090e1a]/80 border border-[#F4EDE0]/15 space-y-3 min-h-[160px] flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between pb-2 border-b border-[#F4EDE0]/10">
+                            <span className="font-heading font-extrabold text-sm text-[#F4EDE0]">
+                              {day}
+                            </span>
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#14213D] text-[#F4EDE0]/80">
+                              {daySlots.length} {daySlots.length === 1 ? 'class' : 'classes'}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2 mt-3">
+                            {daySlots.map((slot) => {
+                              const sub = safeSemester.subjects.find((s) => s.id === slot.subjectId);
+                              const isLab = slot.type === 'practical';
+                              return (
+                                <div
+                                  key={slot.id}
+                                  className="p-2.5 rounded-xl border transition-all group flex items-start justify-between gap-1.5 bg-[#14213D]/50 border-[#F4EDE0]/15 hover:border-[#F4EDE0]/35"
+                                >
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                      <span className="font-mono font-bold text-xs text-[#F4EDE0] block truncate">
+                                        {sub?.code || 'SUB'}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleToggleSlotType(slot.id)}
+                                        className="text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 cursor-pointer transition-colors bg-[#F4EDE0]/15 text-[#F4EDE0] border border-[#F4EDE0]/25 hover:bg-[#F4EDE0]/25"
+                                        title="Click to toggle Theory ↔ Practical/Lab"
+                                      >
+                                        {isLab ? (
+                                          <>
+                                            <FlaskConical className="w-2.5 h-2.5" />
+                                            <span>Lab</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <BookOpen className="w-2.5 h-2.5" />
+                                            <span>Theory</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    </div>
+                                    <span className="text-[10px] text-[#F4EDE0]/70 block truncate mt-0.5">
+                                      {sub?.name || 'Subject'}
+                                    </span>
+                                    {slot.slotTime && (
+                                      <span className="text-[9px] font-mono block mt-0.5 text-[#F4EDE0]/80">
+                                        {slot.slotTime}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSlot(slot.id)}
+                                    className="text-[#F4EDE0]/40 hover:text-rose-400 opacity-60 group-hover:opacity-100 transition-opacity p-0.5 cursor-pointer shrink-0"
+                                    title="Remove slot"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+
+                            {daySlots.length === 0 && (
+                              <div className="text-center py-6 text-[#F4EDE0]/40 text-[11px] italic">
+                                No classes
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlotDay(day);
+                          }}
+                          className="w-full py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0]/80 hover:text-[#F4EDE0] text-[11px] font-semibold transition-colors flex items-center justify-center gap-1 cursor-pointer border border-[#F4EDE0]/10"
+                        >
+                          <Plus className="w-3 h-3" /> Add Slot
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
