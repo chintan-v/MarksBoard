@@ -316,7 +316,12 @@ export function App() {
         isOpen={isProfileModalOpen}
         onClose={() => setIsProfileModalOpen(false)}
         profile={profile}
-        onUpdateProfile={(updated) => setProfile(updated)}
+        onUpdateProfile={(updated) => {
+          if (updated.currentSemester !== profile.currentSemester) {
+            setActiveSemNum(updated.currentSemester || 5);
+          }
+          setProfile(updated);
+        }}
         onLogout={handleLogout}
         onRequireAuth={handleRequireAuth}
         onShowToast={showToast}

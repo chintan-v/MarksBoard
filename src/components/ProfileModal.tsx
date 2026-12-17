@@ -56,6 +56,7 @@ export const ProfileModal: React.FC<Props> = ({
   const [bio, setBio] = useState(profile.bio);
   const [avatar, setAvatar] = useState(profile.avatar);
   const [targetCGPA, setTargetCGPA] = useState(profile.targetCGPA);
+  const [currentSemester, setCurrentSemester] = useState(profile.currentSemester || 5);
   const [customAvatarUrl, setCustomAvatarUrl] = useState('');
 
   // Password Change State
@@ -86,6 +87,7 @@ export const ProfileModal: React.FC<Props> = ({
       setBio(profile.bio);
       setAvatar(profile.avatar);
       setTargetCGPA(profile.targetCGPA);
+      setCurrentSemester(profile.currentSemester || 5);
       setIsChangingPassword(false);
       setCurrentPassword('');
       setNewPassword('');
@@ -118,6 +120,7 @@ export const ProfileModal: React.FC<Props> = ({
       bio: bio.trim(),
       avatar: customAvatarUrl.trim() || avatar,
       targetCGPA: Number(targetCGPA) || 9.0,
+      currentSemester: Number(currentSemester) || profile.currentSemester || 5,
     };
     onUpdateProfile(updated);
     await saveStudentProfileAsync(updated);
@@ -340,19 +343,36 @@ export const ProfileModal: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Target CGPA */}
-          <div>
-            <label className="text-[#F4EDE0]/70 block mb-1 font-medium">Target Graduation CGPA</label>
-            <input
-              type="number"
-              step="0.05"
-              min="4"
-              max="10"
-              value={targetCGPA}
-              onChange={(e) => setTargetCGPA(Number(e.target.value))}
-              placeholder="e.g. 9.25"
-              className="w-full px-3 py-2 rounded-xl glass-input"
-            />
+          {/* Current Semester & Target CGPA */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[#F4EDE0]/70 block mb-1 font-medium">Current / Active Semester</label>
+              <select
+                value={currentSemester}
+                onChange={(e) => setCurrentSemester(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl glass-input bg-[#090e1a] text-xs font-semibold"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((semNum) => (
+                  <option key={semNum} value={semNum}>
+                    Semester {semNum} (Year {Math.ceil(semNum / 2)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="text-[#F4EDE0]/70 block mb-1 font-medium">Target Graduation CGPA</label>
+              <input
+                type="number"
+                step="0.05"
+                min="4"
+                max="10"
+                value={targetCGPA}
+                onChange={(e) => setTargetCGPA(Number(e.target.value))}
+                placeholder="e.g. 9.25"
+                className="w-full px-3 py-2 rounded-xl glass-input"
+              />
+            </div>
           </div>
 
           {/* Bio & Tagline */}
