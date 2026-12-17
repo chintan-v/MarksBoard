@@ -1173,41 +1173,13 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                           : 'border-[#F4EDE0]/15 hover:border-[#F4EDE0]/35 bg-[#14213D]/40'
                       }`}
                     >
-                      {/* Row 1: Subject Title, Meta Badges & Live Percentage */}
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="font-mono font-bold px-2 py-0.5 rounded-lg bg-[#F4EDE0]/12 text-[#F4EDE0] border border-[#F4EDE0]/20 text-[11px]">
-                              {analysis.subjectCode}
-                            </span>
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-[#090e1a]/70 text-[#F4EDE0]/70 border border-[#F4EDE0]/10">
-                              {analysis.credits} Cr
-                            </span>
-                            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-[#14213D]/70 border-[#F4EDE0]/20 text-[#F4EDE0] flex items-center gap-1">
-                              {isLab ? (
-                                <>
-                                  <FlaskConical className="w-3 h-3" />
-                                  <span>Practical / Lab</span>
-                                </>
-                              ) : (
-                                <>
-                                  <BookOpen className="w-3 h-3" />
-                                  <span>Theory</span>
-                                </>
-                              )}
-                            </span>
-                            <span
-                              className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${analysis.statusBadge.color}`}
-                            >
-                              {analysis.statusBadge.label}
-                            </span>
-                          </div>
-
+                      {/* Top Row: Subject Name on Top-Left; Code, Type & Credits on Top-Right */}
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+                        <div className="min-w-0">
                           <h4 className="text-sm sm:text-base font-bold text-[#F4EDE0] leading-snug">
                             {analysis.subjectName}
                           </h4>
-
-                          <p className="text-[11px] text-[#F4EDE0]/65">
+                          <p className="text-[11px] text-[#F4EDE0]/65 mt-0.5">
                             Scheduled: <strong className="text-[#F4EDE0]">{analysis.totalScheduledClasses}</strong> • Conducted so far:{' '}
                             <strong className="text-[#F4EDE0]">{analysis.conductedClasses}</strong>
                             {analysis.cancelledClasses > 0 && (
@@ -1218,40 +1190,57 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                           </p>
                         </div>
 
-                        {/* Compact Percentage Pill */}
-                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-1 px-4 py-2.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/12 shrink-0 min-w-[115px]">
-                          <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/55 tracking-wider">
-                            Attendance
+                        <div className="flex items-center gap-1.5 flex-wrap sm:justify-end shrink-0">
+                          <span className="font-mono font-bold px-2 py-0.5 rounded-lg bg-[#F4EDE0]/12 text-[#F4EDE0] border border-[#F4EDE0]/20 text-[11px]">
+                            {analysis.subjectCode}
                           </span>
-                          <div
-                            className={`text-2xl font-black font-heading leading-none ${
-                              analysis.currentPercentage >= effectiveTarget
-                                ? 'text-[#F4EDE0]'
-                                : 'text-rose-400'
-                            }`}
-                          >
-                            {analysis.currentPercentage}%
-                          </div>
-                          <span className="text-[11px] text-[#F4EDE0]/65 font-mono">
-                            {analysis.attendedClasses} / {analysis.conductedClasses}
+                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-[#14213D]/70 border-[#F4EDE0]/20 text-[#F4EDE0] flex items-center gap-1">
+                            {isLab ? (
+                              <>
+                                <FlaskConical className="w-3 h-3" />
+                                <span>Practical / Lab</span>
+                              </>
+                            ) : (
+                              <>
+                                <BookOpen className="w-3 h-3" />
+                                <span>Theory</span>
+                              </>
+                            )}
+                          </span>
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-[#090e1a]/70 text-[#F4EDE0]/75 border border-[#F4EDE0]/15">
+                            {analysis.credits} {analysis.credits === 1 ? 'Credit' : 'Credits'}
                           </span>
                         </div>
                       </div>
 
-                      {/* Row 2: Unified Present Stepper + Leave Allowance Box */}
-                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                        {/* Left (5 cols): Attended Stepper & Cancellation Adjustment Trigger */}
-                        <div className="md:col-span-5 p-3.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/10 flex flex-col justify-between gap-2.5">
-                          <div className="flex items-center justify-between gap-3">
-                            <div>
-                              <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 block tracking-wider">
-                                {isLab ? 'Labs Present' : 'Classes Present'}
+                      {/* Middle Row: Box 1 = Present Attendance | Box 2 = Leave Allowance */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        {/* Box 1: Present Attendance */}
+                        <div className="p-3.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/10 flex items-center justify-between gap-4">
+                          <div>
+                            <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider block">
+                              Present Attendance
+                            </span>
+                            <div className="flex items-baseline gap-2 mt-1">
+                              <span
+                                className={`text-2xl font-black font-heading leading-none ${
+                                  analysis.currentPercentage >= effectiveTarget
+                                    ? 'text-[#F4EDE0]'
+                                    : 'text-rose-400'
+                                }`}
+                              >
+                                {analysis.currentPercentage}%
                               </span>
-                              <span className="text-[11px] text-[#F4EDE0]/55 font-mono">
-                                Total: {analysis.totalClassesInSemester} {isLab ? 'labs' : 'classes'}
+                              <span className="text-xs text-[#F4EDE0]/65 font-mono">
+                                ({analysis.attendedClasses} / {analysis.conductedClasses})
                               </span>
                             </div>
+                          </div>
 
+                          <div className="flex flex-col items-end gap-1 shrink-0">
+                            <span className="text-[10px] text-[#F4EDE0]/60 font-semibold">
+                              {isLab ? 'Labs Present' : 'Classes Present'}
+                            </span>
                             <div className="flex items-center gap-1.5">
                               <button
                                 type="button"
@@ -1289,34 +1278,18 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                               </button>
                             </div>
                           </div>
-
-                          <div className="pt-2 border-t border-[#F4EDE0]/10 flex items-center justify-between">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setExpandedAdjustSubjectId(isAdjustOpen ? null : analysis.id)
-                              }
-                              className="text-[11px] text-[#F4EDE0]/80 hover:text-[#F4EDE0] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                            >
-                              <span>
-                                {hasConductedOverride
-                                  ? `Conducted Overridden (${analysis.conductedClasses})`
-                                  : `Classes cancelled? Adjust conducted`}
-                              </span>
-                              {isAdjustOpen ? (
-                                <ChevronUp className="w-3.5 h-3.5" />
-                              ) : (
-                                <ChevronDown className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
                         </div>
 
-                        {/* Right (7 cols): Leave Allowance Forecaster Box */}
-                        <div className="md:col-span-7 p-3.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/10 flex flex-col justify-center">
-                          <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider block">
-                            Leave Allowance ({effectiveTarget}% Target)
-                          </span>
+                        {/* Box 2: Leave Allowance */}
+                        <div className="p-3.5 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/10 flex flex-col justify-center">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider">
+                              Leave Allowance ({effectiveTarget}% Target)
+                            </span>
+                            <span className="text-[10px] font-mono text-[#F4EDE0]/55">
+                              Total: {analysis.totalClassesInSemester} {isLab ? 'labs' : 'classes'}
+                            </span>
+                          </div>
 
                           {!analysis.isShortage ? (
                             <div className="mt-1 space-y-1">
@@ -1371,75 +1344,96 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                         </div>
                       </div>
 
-                      {/* Expandable Class Cancellation & Conducted Override Section */}
-                      {isAdjustOpen && (
-                        <div className="pt-4 border-t border-[#F4EDE0]/10 bg-[#090e1a]/80 p-4 rounded-xl space-y-3 animate-fadeIn text-xs">
-                          <div className="flex items-center gap-2 text-[#F4EDE0] font-bold">
-                            <Info className="w-4 h-4" />
-                            <span>
-                              {isLab ? 'Lab Session' : 'Class'} Cancellation & Actual Conducted Adjustment
-                            </span>
-                          </div>
-                          <p className="text-[#F4EDE0]/70 text-[11px] leading-relaxed">
-                            Timetable scheduled{' '}
-                            <strong className="text-[#F4EDE0]">
-                              {analysis.scheduledTillToday} {isLab ? 'lab sessions' : 'classes'}
-                            </strong>{' '}
-                            up to today. Enter the actual conducted count below if sessions were cancelled.
-                          </p>
+                      {/* Bottom Row: Conducted Classes Dropdown Button & Expandable Editor */}
+                      <div className="pt-2.5 border-t border-[#F4EDE0]/10">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedAdjustSubjectId(isAdjustOpen ? null : analysis.id)
+                          }
+                          className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#090e1a]/50 hover:bg-[#090e1a]/80 border border-[#F4EDE0]/10 text-xs text-[#F4EDE0]/80 hover:text-[#F4EDE0] font-medium transition-colors cursor-pointer"
+                        >
+                          <span>
+                            {hasConductedOverride
+                              ? `Conducted ${isLab ? 'Labs' : 'Classes'} Overridden (${analysis.conductedClasses}) • Click to Edit`
+                              : `Edit Conducted ${isLab ? 'Lab Sessions' : 'Classes'} (Cancelled / Extra)`}
+                          </span>
+                          {isAdjustOpen ? (
+                            <ChevronUp className="w-4 h-4 shrink-0" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 shrink-0" />
+                          )}
+                        </button>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                            <div>
-                              <label className="text-[#F4EDE0]/70 block mb-1 font-semibold text-[11px]">
-                                Actual Conducted {isLab ? 'Lab Sessions' : 'Classes'} Till Date:
-                              </label>
-                              <div className="flex items-center gap-2">
+                        {isAdjustOpen && (
+                          <div className="mt-2.5 bg-[#090e1a]/80 p-4 rounded-xl border border-[#F4EDE0]/10 space-y-3 animate-fadeIn text-xs">
+                            <div className="flex items-center gap-2 text-[#F4EDE0] font-bold">
+                              <Info className="w-4 h-4" />
+                              <span>
+                                {isLab ? 'Lab Session' : 'Class'} Cancellation & Actual Conducted Adjustment
+                              </span>
+                            </div>
+                            <p className="text-[#F4EDE0]/70 text-[11px] leading-relaxed">
+                              Timetable scheduled{' '}
+                              <strong className="text-[#F4EDE0]">
+                                {analysis.scheduledTillToday} {isLab ? 'lab sessions' : 'classes'}
+                              </strong>{' '}
+                              up to today. Enter the actual conducted count below if sessions were cancelled.
+                            </p>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                              <div>
+                                <label className="text-[#F4EDE0]/70 block mb-1 font-semibold text-[11px]">
+                                  Actual Conducted {isLab ? 'Lab Sessions' : 'Classes'} Till Date:
+                                </label>
+                                <div className="flex items-center gap-2">
+                                  <input
+                                    type="number"
+                                    min={0}
+                                    placeholder={`Default: ${analysis.scheduledTillToday}`}
+                                    value={
+                                      rec?.manualConductedOverride !== null &&
+                                      rec?.manualConductedOverride !== undefined
+                                        ? rec.manualConductedOverride
+                                        : ''
+                                    }
+                                    onChange={(e) =>
+                                      handleSetConductedOverride(analysis.id, e.target.value)
+                                    }
+                                    className="w-full px-3 py-1.5 rounded-lg bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] font-mono focus:outline-none focus:border-[#F4EDE0]"
+                                  />
+                                  {hasConductedOverride && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSetConductedOverride(analysis.id, '')}
+                                      className="px-2 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0]/70 hover:text-[#F4EDE0] text-[10px] cursor-pointer"
+                                      title="Reset to timetable scheduled"
+                                    >
+                                      Reset
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div>
+                                <label className="text-[#F4EDE0]/70 block mb-1 font-semibold text-[11px]">
+                                  Total Semester {isLab ? 'Lab Sessions' : 'Classes'} Override (Optional):
+                                </label>
                                 <input
                                   type="number"
-                                  min={0}
-                                  placeholder={`Default: ${analysis.scheduledTillToday}`}
-                                  value={
-                                    rec?.manualConductedOverride !== null &&
-                                    rec?.manualConductedOverride !== undefined
-                                      ? rec.manualConductedOverride
-                                      : ''
-                                  }
+                                  min={1}
+                                  placeholder={`Auto: ${analysis.totalClassesInSemester}`}
+                                  value={rec?.manualTotalPlannedOverride ?? ''}
                                   onChange={(e) =>
-                                    handleSetConductedOverride(analysis.id, e.target.value)
+                                    handleSetTotalPlannedOverride(analysis.id, e.target.value)
                                   }
                                   className="w-full px-3 py-1.5 rounded-lg bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] font-mono focus:outline-none focus:border-[#F4EDE0]"
                                 />
-                                {hasConductedOverride && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleSetConductedOverride(analysis.id, '')}
-                                    className="px-2 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0]/70 hover:text-[#F4EDE0] text-[10px] cursor-pointer"
-                                    title="Reset to timetable scheduled"
-                                  >
-                                    Reset
-                                  </button>
-                                )}
                               </div>
                             </div>
-
-                            <div>
-                              <label className="text-[#F4EDE0]/70 block mb-1 font-semibold text-[11px]">
-                                Total Semester {isLab ? 'Lab Sessions' : 'Classes'} Override (Optional):
-                              </label>
-                              <input
-                                type="number"
-                                min={1}
-                                placeholder={`Auto: ${analysis.totalClassesInSemester}`}
-                                value={rec?.manualTotalPlannedOverride ?? ''}
-                                onChange={(e) =>
-                                  handleSetTotalPlannedOverride(analysis.id, e.target.value)
-                                }
-                                className="w-full px-3 py-1.5 rounded-lg bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] font-mono focus:outline-none focus:border-[#F4EDE0]"
-                              />
-                            </div>
                           </div>
-                        </div>
-                      )}
+                        )}
+                      </div>
                     </div>
                   );
                 })}
