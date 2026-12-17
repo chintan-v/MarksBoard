@@ -21,6 +21,7 @@ import { TargetGradePredictorModal } from './TargetGradePredictorModal';
 import { SemesterPredictorModal } from './SemesterPredictorModal';
 import { AttendancePlannerModal } from './AttendancePlannerModal';
 import { AISubjectScannerModal } from './AISubjectScannerModal';
+import { useModalBackNavigation } from '../utils/navigationHistory';
 
 interface Props {
   profile: StudentProfile;
@@ -58,6 +59,18 @@ export const SemesterDetail: React.FC<Props> = ({
   const [activeTargetPredictorSubject, setActiveTargetPredictorSubject] = useState<Subject | null>(null);
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState<boolean>(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState<boolean>(false);
+
+  // Close sub-modals one step at a time when pressing Chrome's Back button
+  useModalBackNavigation(isAddModalOpen, () => setIsAddModalOpen(false));
+  useModalBackNavigation(isAiScannerOpen, () => setIsAiScannerOpen(false));
+  useModalBackNavigation(activeModuleTrackerSubject !== null, () =>
+    setActiveModuleTrackerSubject(null)
+  );
+  useModalBackNavigation(activeTargetPredictorSubject !== null, () =>
+    setActiveTargetPredictorSubject(null)
+  );
+  useModalBackNavigation(isSimulateModalOpen, () => setIsSimulateModalOpen(false));
+  useModalBackNavigation(isAttendanceModalOpen, () => setIsAttendanceModalOpen(false));
 
   // Close the "+ Add Subject" options menu when clicking outside or pressing Escape
   useEffect(() => {

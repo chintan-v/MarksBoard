@@ -19,6 +19,11 @@ import { SemesterPredictorModal } from './components/SemesterPredictorModal';
 import { AttendancePlannerModal } from './components/AttendancePlannerModal';
 import { ToastContainer } from './components/Toast';
 import type { ToastMessage } from './components/Toast';
+import {
+  initPageHistory,
+  pushPageRoute,
+  useModalBackNavigation,
+} from './utils/navigationHistory';
 
 export function App() {
   const [profile, setProfile] = useState<StudentProfile>(() => loadStudentProfile());
@@ -70,6 +75,25 @@ export function App() {
   const [isGradeCardOpen, setIsGradeCardOpen] = useState(false);
   const [simulateSemNumber, setSimulateSemNumber] = useState<number | null>(null);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false);
+
+  // Sync browser history so Overview is the Home page and Chrome's Back button steps back one action
+  useEffect(() => {
+    return initPageHistory(profile.currentSemester || 5, (page) => {
+      setActiveSemNum(page.semNum);
+      setViewMode(page.viewMode);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }, []);
+
+  useModalBackNavigation(isProfileModalOpen, () => setIsProfileModalOpen(false));
+  useModalBackNavigation(isAuthModalOpen, () => {
+    setIsAuthModalOpen(false);
+    setAuthPromptReason(null);
+  });
+  useModalBackNavigation(isGradingScaleOpen, () => setIsGradingScaleOpen(false));
+  useModalBackNavigation(isGradeCardOpen, () => setIsGradeCardOpen(false));
+  useModalBackNavigation(simulateSemNumber !== null, () => setSimulateSemNumber(null));
+  useModalBackNavigation(isAttendanceModalOpen, () => setIsAttendanceModalOpen(false));
 
   // 1. On Mount: If already logged in on this device, pull down latest cloud data from Supabase
   useEffect(() => {
@@ -165,9 +189,16 @@ export function App() {
     });
   };
 
+  const handleSelectOverview = () => {
+    setViewMode('overview');
+    pushPageRoute({ viewMode: 'overview', semNum: activeSemNum });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleSelectSemester = (semNum: number) => {
     setActiveSemNum(semNum);
     setViewMode('semester');
+    pushPageRoute({ viewMode: 'semester', semNum });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -176,19 +207,23 @@ export function App() {
   };
 
   const handleLoginSuccess = (newProfile: StudentProfile) => {
+    const nextSem = newProfile.currentSemester || 5;
     setProfile(newProfile);
-    setActiveSemNum(newProfile.currentSemester || 5);
+    setActiveSemNum(nextSem);
     setViewMode('overview');
+    pushPageRoute({ viewMode: 'overview', semNum: nextSem });
     setAuthPromptReason(null);
     setSyncStatus(newProfile.isGuest ? 'guest' : 'synced');
   };
 
   const handleLogout = () => {
     const guest = getOrCreateGuestProfile();
+    const nextSem = guest.currentSemester || 5;
     setActiveUSN('GUEST');
     setProfile(guest);
-    setActiveSemNum(guest.currentSemester || 5);
+    setActiveSemNum(nextSem);
     setViewMode('overview');
+    pushPageRoute({ viewMode: 'overview', semNum: nextSem });
     setAuthPromptReason(null);
     setSyncStatus('guest');
     setIsAuthModalOpen(true);
@@ -233,7 +268,7 @@ export function App() {
         profile={profile}
         activeSemesterNum={activeSemNum}
         isOverviewActive={viewMode === 'overview'}
-        onSelectOverview={() => setViewMode('overview')}
+        onSelectOverview={handleSelectOverview}
         onSelectSemester={handleSelectSemester}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onOpenAuth={() => {
@@ -265,8 +300,8 @@ export function App() {
             profile={profile}
             semester={activeSemester}
             onUpdateSemester={handleUpdateSemester}
-            onBackToOverview={() => setViewMode('overview')}
-            onSelectSemester={(sem) => setActiveSemNum(sem)}
+            onBackToOverview={handleSelectOverview}
+            onSelectSemester={handleSelectSemester}
             allSemesters={profile.semesters}
             onRequireAuth={handleRequireAuth}
           />
