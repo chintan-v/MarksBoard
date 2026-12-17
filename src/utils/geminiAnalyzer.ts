@@ -39,6 +39,23 @@ export interface AIExtractionResult {
   practicalCount?: number;
 }
 
+export interface ExtractedSubjectCandidate {
+  code: string;
+  name: string;
+  credits: number;
+  hasSEE: boolean;
+  hasMSE: boolean;
+  mseMaxScale: 30 | 20;
+  category: 'theory' | 'practical' | 'project' | 'audit';
+}
+
+export interface AISubjectExtractionResult {
+  subjects: ExtractedSubjectCandidate[];
+  summary: string;
+  documentType?: string;
+  modelUsed?: string;
+}
+
 interface FileData {
   mimeType: string;
   base64: string;
@@ -355,6 +372,155 @@ function parseAndSanitizeResponse(
 }
 
 /**
+ * Shared resilient Gemini multimodal caller with automatic model discovery & fallbacks.
+ */
+async function callGeminiWithFallback(
+  apiKey: string,
+  parts: any[]
+): Promise<{ rawText: string; modelUsed: string }> {
+  const hasPdf = parts.some(
+    (p) => p.inlineData && p.inlineData.mimeType === 'application/pdf'
+  );
+
+  // 1. Discover dynamically supported models for this user's key
+  let candidates = await discoverSupportedModels(apiKey, hasPdf);
+
+  // If dynamic discovery returned nothing (e.g. network or permissions), use comprehensive fallbacks
+  const availableFallbacks = hasPdf
+    ? FALLBACK_CANDIDATES.filter((c) => c.apiVersion === 'v1beta')
+    : FALLBACK_CANDIDATES;
+
+  if (candidates.length === 0) {
+    candidates = availableFallbacks;
+  } else {
+    // Append any fallback models not already discovered to be maximally resilient
+    for (const fb of availableFallbacks) {
+      if (!candidates.some((c) => c.model === fb.model)) {
+        candidates.push(fb);
+      }
+    }
+  }
+
+  let lastError: any = null;
+
+  // Try candidate models in order of ranking
+  for (const candidate of candidates) {
+    const { model, apiVersion } = candidate;
+    try {
+      const url = `https://generativelanguage.googleapis.com/${apiVersion}/models/${model}:generateContent?key=${apiKey}`;
+
+      const requestPayload: any = {
+        contents: [
+          {
+            parts,
+          },
+        ],
+        generationConfig: {
+          temperature: 0.1,
+        },
+      };
+
+      // Only v1beta officially supports responseMimeType: 'application/json'
+      if (apiVersion === 'v1beta') {
+        requestPayload.generationConfig.responseMimeType = 'application/json';
+      }
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
+        body: JSON.stringify(requestPayload),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.text();
+        let errMsg = `Gemini API error (${response.status})`;
+        try {
+          const parsed = JSON.parse(errorBody);
+          errMsg = parsed.error?.message || errMsg;
+        } catch {}
+
+        // If the model was not found for this apiVersion and it's not a PDF, try alternate version
+        if (
+          !hasPdf &&
+          (response.status === 404 ||
+            errMsg.includes('not found') ||
+            errMsg.includes('not supported'))
+        ) {
+          const altVersion = apiVersion === 'v1beta' ? 'v1' : 'v1beta';
+          const altUrl = `https://generativelanguage.googleapis.com/${altVersion}/models/${model}:generateContent?key=${apiKey}`;
+          const altPayload: any = {
+            contents: [{ parts }],
+            generationConfig: {
+              temperature: 0.1,
+            },
+          };
+          if (altVersion === 'v1beta') {
+            altPayload.generationConfig.responseMimeType = 'application/json';
+          }
+          try {
+            const altResponse = await fetch(altUrl, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'x-goog-api-key': apiKey,
+              },
+              body: JSON.stringify(altPayload),
+            });
+            if (altResponse.ok) {
+              const altData = await altResponse.json();
+              const altText = altData?.candidates?.[0]?.content?.parts?.[0]?.text;
+              if (altText) {
+                return { rawText: altText, modelUsed: model };
+              }
+            }
+          } catch {}
+        }
+
+        throw new Error(errMsg);
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawText) {
+        throw new Error(
+          'AI returned an empty response. Please verify the uploaded document image/PDF.'
+        );
+      }
+
+      return { rawText, modelUsed: model };
+    } catch (err: any) {
+      lastError = err;
+      console.warn(
+        `Attempt with ${candidate.apiVersion}/models/${candidate.model} failed:`,
+        err.message
+      );
+      // Continue to next candidate
+    }
+  }
+
+  const rawErrMsg = lastError?.message || '';
+  if (
+    rawErrMsg.includes('not found') ||
+    rawErrMsg.includes('not supported') ||
+    rawErrMsg.includes('ModelService')
+  ) {
+    throw new Error(
+      'Gemini model service unavailable with this key. Please verify your Gemini API key at https://aistudio.google.com/app/apikey (free keys support gemini-2.0-flash).'
+    );
+  }
+
+  throw (
+    lastError ||
+    new Error(
+      'Failed to analyze documents with Gemini AI. Please check your API key and document format.'
+    )
+  );
+}
+
+/**
  * Calls Google Gemini Vision/Document API to read and analyze
  * the Academic Calendar circular and/or Weekly Timetable image/PDF.
  */
@@ -471,144 +637,177 @@ Return ONLY a valid JSON object matching this exact schema:
     );
   }
 
-  const hasPdf = parts.some(
-    (p) => p.inlineData && p.inlineData.mimeType === 'application/pdf'
-  );
+  const { rawText, modelUsed } = await callGeminiWithFallback(apiKey, parts);
+  return parseAndSanitizeResponse(rawText, options.subjects, modelUsed);
+}
 
-  // 1. Discover dynamically supported models for this user's key
-  let candidates = await discoverSupportedModels(apiKey, hasPdf);
-
-  // If dynamic discovery returned nothing (e.g. network or permissions), use comprehensive fallbacks
-  const availableFallbacks = hasPdf
-    ? FALLBACK_CANDIDATES.filter((c) => c.apiVersion === 'v1beta')
-    : FALLBACK_CANDIDATES;
-
-  if (candidates.length === 0) {
-    candidates = availableFallbacks;
-  } else {
-    // Append any fallback models not already discovered to be maximally resilient
-    for (const fb of availableFallbacks) {
-      if (!candidates.some((c) => c.model === fb.model)) {
-        candidates.push(fb);
-      }
-    }
-  }
-
-  let lastError: any = null;
-
-  // Try candidate models in order of ranking
-  for (const candidate of candidates) {
-    const { model, apiVersion } = candidate;
-    try {
-      const url = `https://generativelanguage.googleapis.com/${apiVersion}/models/${model}:generateContent?key=${apiKey}`;
-
-      const requestPayload: any = {
-        contents: [
-          {
-            parts,
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-        },
-      };
-
-      // Only v1beta officially supports responseMimeType: 'application/json'
-      if (apiVersion === 'v1beta') {
-        requestPayload.generationConfig.responseMimeType = 'application/json';
-      }
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify(requestPayload),
-      });
-
-      if (!response.ok) {
-        const errorBody = await response.text();
-        let errMsg = `Gemini API error (${response.status})`;
-        try {
-          const parsed = JSON.parse(errorBody);
-          errMsg = parsed.error?.message || errMsg;
-        } catch {}
-
-        // If the model was not found for this apiVersion and it's not a PDF, try alternate version
-        if (
-          !hasPdf &&
-          (response.status === 404 ||
-            errMsg.includes('not found') ||
-            errMsg.includes('not supported'))
-        ) {
-          const altVersion = apiVersion === 'v1beta' ? 'v1' : 'v1beta';
-          const altUrl = `https://generativelanguage.googleapis.com/${altVersion}/models/${model}:generateContent?key=${apiKey}`;
-          const altPayload: any = {
-            contents: [{ parts }],
-            generationConfig: {
-              temperature: 0.1,
-            },
-          };
-          if (altVersion === 'v1beta') {
-            altPayload.generationConfig.responseMimeType = 'application/json';
-          }
-          try {
-            const altResponse = await fetch(altUrl, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'x-goog-api-key': apiKey,
-              },
-              body: JSON.stringify(altPayload),
-            });
-            if (altResponse.ok) {
-              const altData = await altResponse.json();
-              const altText = altData?.candidates?.[0]?.content?.parts?.[0]?.text;
-              if (altText) {
-                return parseAndSanitizeResponse(altText, options.subjects, model);
-              }
-            }
-          } catch {}
-        }
-
-        throw new Error(errMsg);
-      }
-
-      const data = await response.json();
-      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (!rawText) {
-        throw new Error(
-          'AI returned an empty response. Please verify the uploaded document image/PDF.'
-        );
-      }
-
-      return parseAndSanitizeResponse(rawText, options.subjects, model);
-    } catch (err: any) {
-      lastError = err;
-      console.warn(
-        `Attempt with ${candidate.apiVersion}/models/${candidate.model} failed:`,
-        err.message
-      );
-      // Continue to next candidate
-    }
-  }
-
-  const rawErrMsg = lastError?.message || '';
-  if (
-    rawErrMsg.includes('not found') ||
-    rawErrMsg.includes('not supported') ||
-    rawErrMsg.includes('ModelService')
-  ) {
+/**
+ * Extracts all distinct engineering subjects/courses from an uploaded
+ * Timetable or Semester Scheme / Curriculum image or PDF.
+ */
+export async function extractSubjectsFromDocumentWithAI(options: {
+  fileDataUrl: string;
+  fileName?: string;
+  semNumber: number;
+  apiKey?: string;
+}): Promise<AISubjectExtractionResult> {
+  const apiKey = (options.apiKey || getStoredGeminiApiKey()).trim();
+  if (!apiKey) {
     throw new Error(
-      'Gemini model service unavailable with this key. Please verify your Gemini API key at https://aistudio.google.com/app/apikey (free keys support gemini-2.0-flash).'
+      'Gemini API Key missing. Please provide your free Gemini API key to enable AI document scanning.'
     );
   }
 
-  throw (
-    lastError ||
-    new Error(
-      'Failed to analyze documents with Gemini AI. Please check your API key and document format.'
-    )
-  );
+  const parsedFile = parseDataUrl(options.fileDataUrl, options.fileName);
+  if (!parsedFile) {
+    throw new Error('Please upload a valid Timetable or Semester Scheme photo/PDF for AI to scan.');
+  }
+
+  const promptText = `You are an expert academic curriculum & timetable extractor for university engineering students.
+Examine the attached image or PDF (which is either a Weekly Timetable OR a Semester Scheme / Course Curriculum / Syllabus table) for Semester ${options.semNumber}.
+
+TASK:
+Extract EVERY unique academic subject/course listed in the document so the student can add all of them to their Semester ${options.semNumber} dashboard automatically.
+
+IMPORTANT RULES:
+1. DEDUPLICATION & TIMETABLES:
+   - If the document is a weekly timetable, the same subject appears on multiple days. List each unique subject ONLY ONCE!
+   - If the timetable includes a subject legend/key table at the bottom or top (mapping abbreviations like "DSA", "OS", "22CS501" to full course names and faculty), use that full course name and official course code!
+   - Ignore breaks, lunch, recess, library hours, sports, mentoring, proctor meetings, or free slots.
+2. THEORY vs LAB / PRACTICAL / SEMINAR / AUDIT:
+   - If a Semester Scheme lists a Theory course (e.g. "22CS501 - Database Management Systems") and a separate Lab course (e.g. "22CSL56 - DBMS Lab"), include both as separate entries with their exact codes and credits.
+   - If a timetable shows only "DBMS" and "DBMS LAB" with no separate code, check whether DBMS Lab is a standalone lab or part of an integrated course; if it clearly appears as a distinct lab course (e.g., "DBMS Lab", "22CSL56", or 2-hour practical subject), extract it cleanly with appropriate category.
+3. CREDITS & ASSESSMENT SCHEME INFERENCE:
+   - "credits": Extract the exact integer credits from the Credits column if visible (0 to 6). If not shown (e.g., in a timetable), infer smartly: 4 or 3 for Theory subjects, 2 or 1 for Labs/Practicals, 1 for Seminars/Mini-Projects, 0 for Audit/Mandatory Non-Credit courses.
+   - "category": "theory" | "practical" | "project" | "audit"
+   - "hasSEE": true for normal courses with end-semester exams; false if the scheme indicates 100% CIE / Continuous Evaluation only / 0 external marks (common for seminars, projects phase-I, internships, or audit courses).
+   - "hasMSE": true for Theory courses; false for pure Practical/Lab courses, Workshops, Seminars, or Projects (unless the scheme explicitly shows MSE/Internal Test marks for it).
+   - "mseMaxScale": 30 (default) or 20 (only if the scheme explicitly uses 20 MSE + 40 CIA split).
+
+Return ONLY a valid JSON object matching this exact schema:
+{
+  "documentType": "Semester Scheme" | "Weekly Timetable" | "Course Curriculum",
+  "subjects": [
+    {
+      "code": "22CS501",
+      "name": "Software Engineering & Project Management",
+      "credits": 4,
+      "hasSEE": true,
+      "hasMSE": true,
+      "mseMaxScale": 30,
+      "category": "theory"
+    },
+    {
+      "code": "22CSL56",
+      "name": "Database Management Systems Lab",
+      "credits": 2,
+      "hasSEE": true,
+      "hasMSE": false,
+      "mseMaxScale": 30,
+      "category": "practical"
+    }
+  ],
+  "summary": "Brief 1-sentence summary of what was extracted (e.g., Detected 6 theory courses and 2 lab courses from Semester 5 Scheme)."
+}`;
+
+  const parts = [
+    { text: promptText },
+    {
+      inlineData: {
+        mimeType: parsedFile.mimeType,
+        data: parsedFile.base64,
+      },
+    },
+  ];
+
+  const { rawText, modelUsed } = await callGeminiWithFallback(apiKey, parts);
+  const parsedJson = cleanAndParseJSON(rawText);
+
+  const rawList = Array.isArray(parsedJson?.subjects) ? parsedJson.subjects : [];
+  const seenKeys = new Set<string>();
+  const subjects: ExtractedSubjectCandidate[] = [];
+
+  for (let i = 0; i < rawList.length; i++) {
+    const item = rawList[i];
+    if (!item) continue;
+
+    const rawName = String(item.name || item.title || '').trim();
+    const rawCode = String(item.code || item.courseCode || '')
+      .trim()
+      .toUpperCase();
+
+    if (!rawName && !rawCode) continue;
+
+    const code = rawCode || `SUB ${i + 1}`;
+    const name = rawName || code;
+    const dedupeKey = `${code.toLowerCase()}::${name.toLowerCase()}`;
+    if (seenKeys.has(dedupeKey)) continue;
+    seenKeys.add(dedupeKey);
+
+    const lower = `${code} ${name} ${item.category || ''}`.toLowerCase();
+    const rawCategory = String(item.category || '').toLowerCase();
+    const category: ExtractedSubjectCandidate['category'] =
+      rawCategory === 'practical' ||
+      lower.includes('lab') ||
+      lower.includes('practical') ||
+      lower.includes('workshop')
+        ? 'practical'
+        : rawCategory === 'project' ||
+            lower.includes('project') ||
+            lower.includes('seminar') ||
+            lower.includes('internship')
+          ? 'project'
+          : rawCategory === 'audit' || Number(item.credits) === 0
+            ? 'audit'
+            : 'theory';
+
+    const parsedCredits = Number(item.credits);
+    const credits =
+      Number.isFinite(parsedCredits) && parsedCredits >= 0 && parsedCredits <= 6
+        ? Math.round(parsedCredits)
+        : category === 'practical'
+          ? 2
+          : category === 'project'
+            ? 1
+            : category === 'audit'
+              ? 0
+              : 4;
+
+    const hasSEE =
+      typeof item.hasSEE === 'boolean'
+        ? item.hasSEE
+        : category !== 'project' && category !== 'audit';
+
+    const hasMSE =
+      typeof item.hasMSE === 'boolean'
+        ? item.hasMSE
+        : category === 'theory';
+
+    const mseMaxScale: 30 | 20 = Number(item.mseMaxScale) === 20 ? 20 : 30;
+
+    subjects.push({
+      code,
+      name,
+      credits,
+      hasSEE,
+      hasMSE,
+      mseMaxScale,
+      category,
+    });
+  }
+
+  if (subjects.length === 0) {
+    throw new Error(
+      'AI could not detect any subjects in this document. Please upload a clearer photo or PDF of your Timetable or Semester Scheme.'
+    );
+  }
+
+  return {
+    subjects,
+    documentType: parsedJson?.documentType || 'Academic Document',
+    summary:
+      parsedJson?.summary ||
+      `Detected ${subjects.length} subjects from your ${parsedJson?.documentType || 'document'}.`,
+    modelUsed,
+  };
 }

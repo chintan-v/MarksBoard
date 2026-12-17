@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Plus,
@@ -9,6 +9,8 @@ import {
   Search,
   CheckCircle2,
   Calendar,
+  ChevronDown,
+  PenLine,
 } from 'lucide-react';
 import type { LetterGrade, Semester, StudentProfile, Subject } from '../types';
 import { calculateSemesterResult } from '../utils/gradeCalculations';
@@ -18,6 +20,7 @@ import { SubjectModuleTrackerModal } from './SubjectModuleTrackerModal';
 import { TargetGradePredictorModal } from './TargetGradePredictorModal';
 import { SemesterPredictorModal } from './SemesterPredictorModal';
 import { AttendancePlannerModal } from './AttendancePlannerModal';
+import { AISubjectScannerModal } from './AISubjectScannerModal';
 
 interface Props {
   profile: StudentProfile;
@@ -39,7 +42,10 @@ export const SemesterDetail: React.FC<Props> = ({
   onRequireAuth,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAiScannerOpen, setIsAiScannerOpen] = useState(false);
+  const addMenuRef = useRef<HTMLDivElement | null>(null);
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
   const [newCredits, setNewCredits] = useState<number>(4);
@@ -52,6 +58,25 @@ export const SemesterDetail: React.FC<Props> = ({
   const [activeTargetPredictorSubject, setActiveTargetPredictorSubject] = useState<Subject | null>(null);
   const [isSimulateModalOpen, setIsSimulateModalOpen] = useState<boolean>(false);
   const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState<boolean>(false);
+
+  // Close the "+ Add Subject" options menu when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!isAddMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (addMenuRef.current && !addMenuRef.current.contains(e.target as Node)) {
+        setIsAddMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsAddMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isAddMenuOpen]);
 
   const semResult = calculateSemesterResult(semester.subjects);
 
@@ -115,6 +140,17 @@ export const SemesterDetail: React.FC<Props> = ({
     setNewHasMSE(true);
     setNewMseMaxScale(30);
     setIsAddModalOpen(false);
+  };
+
+  const handleAddAiSubjects = (newSubjects: Subject[], replaceExisting: boolean) => {
+    if (profile.isGuest) {
+      onRequireAuth?.('add scanned subjects to your semester');
+      return;
+    }
+    onUpdateSemester({
+      ...semester,
+      subjects: replaceExisting ? newSubjects : [...semester.subjects, ...newSubjects],
+    });
   };
 
   const handleResetToDefault = () => {
@@ -354,7 +390,7 @@ export const SemesterDetail: React.FC<Props> = ({
       </div>
 
       {/* Control Bar: Search, Add Subject, Reset, Simulate */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl glass-card border border-[#F4EDE0]/12">
+      <div className="relative z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl glass-card border border-[#F4EDE0]/12">
         <div className="relative flex-1 max-w-md">
           <Search className="w-4 h-4 text-[#F4EDE0]/50 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -383,19 +419,80 @@ export const SemesterDetail: React.FC<Props> = ({
             <Sparkles className="w-3.5 h-3.5 text-[#F4EDE0]" /> Predict Sem Result
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              if (profile.isGuest) {
-                onRequireAuth?.('add custom engineering subjects');
-                return;
-              }
-              setIsAddModalOpen(true);
-            }}
-            className="px-3.5 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs transition-all shadow-md shadow-black/25 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5 text-[#14213D]" /> Add Subject
-          </button>
+          <div className="relative" ref={addMenuRef}>
+            <button
+              type="button"
+              onClick={() => {
+                if (profile.isGuest) {
+                  onRequireAuth?.('add custom engineering subjects');
+                  return;
+                }
+                setIsAddMenuOpen((prev) => !prev);
+              }}
+              aria-expanded={isAddMenuOpen}
+              aria-haspopup="menu"
+              className="px-3.5 py-2 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs transition-all shadow-md shadow-black/25 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5 text-[#14213D]" />
+              <span>Add Subject</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-[#14213D] transition-transform duration-200 ${
+                  isAddMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isAddMenuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-64 rounded-2xl glass-panel-deep border border-[#F4EDE0]/20 bg-[#090e1a]/95 shadow-2xl p-1.5 z-50 animate-fadeIn space-y-1"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsAddMenuOpen(false);
+                    setIsAddModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#F4EDE0]/15 transition-colors flex items-start gap-2.5 cursor-pointer group"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#F4EDE0]/12 border border-[#F4EDE0]/20 flex items-center justify-center shrink-0 mt-0.5">
+                    <PenLine className="w-3.5 h-3.5 text-[#F4EDE0]" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[#F4EDE0]">
+                      Add Subject Manually
+                    </div>
+                    <div className="text-[10px] text-[#F4EDE0]/65 leading-tight mt-0.5">
+                      Enter course code, title & credits
+                    </div>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsAddMenuOpen(false);
+                    setIsAiScannerOpen(true);
+                  }}
+                  className="w-full px-3 py-2.5 rounded-xl text-left hover:bg-[#F4EDE0]/15 transition-colors flex items-start gap-2.5 cursor-pointer group"
+                >
+                  <div className="w-7 h-7 rounded-lg bg-[#F4EDE0]/15 border border-[#F4EDE0]/30 flex items-center justify-center shrink-0 mt-0.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#F4EDE0]" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-[#F4EDE0]">
+                      Scan with AI
+                    </div>
+                    <div className="text-[10px] text-[#F4EDE0]/65 leading-tight mt-0.5">
+                      Upload Timetable or Scheme photo / PDF
+                    </div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
@@ -617,6 +714,17 @@ export const SemesterDetail: React.FC<Props> = ({
         subjects={semester.subjects}
         onApplyExpectedMarks={handleApplySimulatedMarks}
       />
+
+      {/* AI Timetable / Scheme Subject Scanner Modal */}
+      {isAiScannerOpen && (
+        <AISubjectScannerModal
+          isOpen={true}
+          onClose={() => setIsAiScannerOpen(false)}
+          semNumber={semester.semNumber}
+          existingSubjects={semester.subjects}
+          onAddSubjects={handleAddAiSubjects}
+        />
+      )}
     </div>
   );
 };
