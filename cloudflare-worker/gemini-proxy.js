@@ -89,6 +89,14 @@ export default {
       return new Response('ok', { headers: CORS_HEADERS });
     }
 
+    if (request.method === 'GET') {
+      return jsonResponse({
+        status: 'ok',
+        service: 'MarksBoard Gemini AI Proxy',
+        keyConfigured: Boolean(String(env.GEMINI_API_KEY || '').trim()),
+      });
+    }
+
     if (request.method !== 'POST') {
       return jsonResponse({ error: 'Method not allowed' }, 405);
     }
