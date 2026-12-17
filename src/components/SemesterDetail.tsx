@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Plus,
-  RotateCcw,
   Sparkles,
   ArrowLeft,
   BookOpen,
@@ -14,7 +13,7 @@ import {
 } from 'lucide-react';
 import type { LetterGrade, Semester, StudentProfile, Subject } from '../types';
 import { calculateSemesterResult } from '../utils/gradeCalculations';
-import { createDefaultModules, createEmptySemesterSubjects } from '../utils/storage';
+import { createDefaultModules } from '../utils/storage';
 import { SubjectCard } from './SubjectCard';
 import { SubjectModuleTrackerModal } from './SubjectModuleTrackerModal';
 import { TargetGradePredictorModal } from './TargetGradePredictorModal';
@@ -164,20 +163,6 @@ export const SemesterDetail: React.FC<Props> = ({
       ...semester,
       subjects: replaceExisting ? newSubjects : [...semester.subjects, ...newSubjects],
     });
-  };
-
-  const handleResetToDefault = () => {
-    if (profile.isGuest) {
-      onRequireAuth?.('reset this semester to default scheme');
-      return;
-    }
-    if (window.confirm('Reset this semester to 4 clean starter subjects (Subject 1, Subject 2, Subject 3, Subject 4)?')) {
-      const defaultSubs = createEmptySemesterSubjects(semester.semNumber);
-      onUpdateSemester({
-        ...semester,
-        subjects: defaultSubs,
-      });
-    }
   };
 
   const handleApplySimulatedMarks = (updatedSubjects: Subject[]) => {
@@ -506,15 +491,6 @@ export const SemesterDetail: React.FC<Props> = ({
               </div>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={handleResetToDefault}
-            className="px-3 py-2 rounded-xl bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 text-[#F4EDE0]/70 hover:text-[#F4EDE0] text-xs font-medium transition-colors border border-[#F4EDE0]/12 flex items-center gap-1.5 cursor-pointer"
-            title="Reset to 8 default engineering subjects matching credit scheme"
-          >
-            <RotateCcw className="w-3.5 h-3.5" /> Reset Default Scheme
-          </button>
         </div>
       </div>
 
@@ -539,7 +515,7 @@ export const SemesterDetail: React.FC<Props> = ({
           <BookOpen className="w-8 h-8 text-[#F4EDE0]/40 mx-auto" />
           <h4 className="text-sm font-semibold text-[#F4EDE0]">No Subjects Found</h4>
           <p className="text-xs text-[#F4EDE0]/60">
-            {searchQuery ? 'Try clearing your search term.' : 'Click "Add Subject" or "Reset Default Scheme" to populate subjects.'}
+            {searchQuery ? 'Try clearing your search term.' : 'Click "Add Subject" to add courses manually or scan your timetable with AI.'}
           </p>
         </div>
       )}
