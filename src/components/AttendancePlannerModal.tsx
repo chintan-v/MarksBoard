@@ -51,6 +51,7 @@ import {
   getStoredGeminiApiKey,
   setStoredGeminiApiKey,
   hasGeminiApiKey,
+  canAttemptGeminiScan,
   type AIExtractionResult,
 } from '../utils/geminiAnalyzer';
 
@@ -275,12 +276,12 @@ export const AttendancePlannerModal: React.FC<Props> = ({
       return;
     }
 
-    const currentKey = getStoredGeminiApiKey();
-    if (!currentKey) {
+    if (!canAttemptGeminiScan()) {
       setIsApiKeyModalOpen(true);
       return;
     }
 
+    const currentKey = getStoredGeminiApiKey();
     setIsAiScanning(true);
     setAiError(null);
     setAiResult(null);
@@ -293,15 +294,18 @@ export const AttendancePlannerModal: React.FC<Props> = ({
         timetableFileName: config.timetableFileName,
         subjects: safeSemester.subjects,
         semNumber: safeSemester.semNumber,
-        apiKey: currentKey,
+        apiKey: currentKey || undefined,
       });
       setAiResult(result);
     } catch (err: any) {
       console.error('AI Scan error:', err);
-      setAiError(
+      const msg =
         err.message ||
-          'AI was unable to extract the schedule. Please check the document format or your API key.'
-      );
+        'AI was unable to extract the schedule. Please check the document format or your API key.';
+      if (msg.includes('Gemini API Key missing')) {
+        setIsApiKeyModalOpen(true);
+      }
+      setAiError(msg);
     } finally {
       setIsAiScanning(false);
     }

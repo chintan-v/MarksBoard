@@ -1,4 +1,9 @@
 import type { CalendarHoliday, DayOfWeek, Subject, TimetableSlot } from '../types';
+import {
+  isSupabaseConfigured,
+  sanitizedSupabaseKey,
+  sanitizedSupabaseUrl,
+} from './supabaseClient';
 
 const GEMINI_KEY_STORAGE = 'marksboard_gemini_api_key';
 
@@ -22,8 +27,20 @@ export function setStoredGeminiApiKey(key: string): void {
   }
 }
 
+export function getExplicitGeminiProxyUrl(): string {
+  return (import.meta.env.VITE_GEMINI_PROXY_URL || '').trim().replace(/\/+$/, '');
+}
+
+export function hasSharedGeminiProxy(): boolean {
+  return Boolean(getExplicitGeminiProxyUrl() || (import.meta.env.VITE_GEMINI_API_KEY || '').trim());
+}
+
 export function hasGeminiApiKey(): boolean {
-  return Boolean(getStoredGeminiApiKey());
+  return Boolean(getStoredGeminiApiKey() || hasSharedGeminiProxy());
+}
+
+export function canAttemptGeminiScan(): boolean {
+  return Boolean(hasGeminiApiKey() || isSupabaseConfigured);
 }
 
 export interface AIExtractionResult {
@@ -521,6 +538,103 @@ async function callGeminiWithFallback(
 }
 
 /**
+ * Calls a backend proxy (Supabase Edge Function or Cloudflare Worker)
+ * holding the shared GEMINI_API_KEY secret securely on the server.
+ */
+async function callGeminiViaProxy(
+  proxyUrl: string,
+  parts: any[],
+  isSupabaseFunction: boolean
+): Promise<{ rawText: string; modelUsed: string; status: number }> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+
+  if (isSupabaseFunction && sanitizedSupabaseKey) {
+    headers.apikey = sanitizedSupabaseKey;
+    headers.Authorization = `Bearer ${sanitizedSupabaseKey}`;
+  }
+
+  const response = await fetch(proxyUrl, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ parts }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const err: any = new Error(
+      data?.error || `Shared AI proxy error (${response.status})`
+    );
+    err.status = response.status;
+    throw err;
+  }
+
+  if (!data?.rawText) {
+    throw new Error('Shared AI proxy returned an empty response.');
+  }
+
+  return {
+    rawText: data.rawText,
+    modelUsed: data.modelUsed || 'gemini-2.0-flash (shared)',
+    status: response.status,
+  };
+}
+
+/**
+ * Unified Gemini runner: uses shared backend proxy (if configured) so users
+ * do not need their own API key, or falls back to a local/direct Gemini API key.
+ */
+async function executeGeminiRequest(
+  parts: any[],
+  explicitApiKey?: string
+): Promise<{ rawText: string; modelUsed: string }> {
+  const explicitProxyUrl = getExplicitGeminiProxyUrl();
+  const supabaseProxyUrl = isSupabaseConfigured
+    ? `${sanitizedSupabaseUrl}/functions/v1/gemini-scan`
+    : '';
+  const directApiKey = (explicitApiKey || getStoredGeminiApiKey()).trim();
+
+  // 1. If an explicit shared backend proxy URL is configured (Cloudflare Worker or Supabase Function)
+  if (explicitProxyUrl) {
+    try {
+      const isSupa = explicitProxyUrl.includes('.supabase.co/functions/');
+      const res = await callGeminiViaProxy(explicitProxyUrl, parts, isSupa);
+      return { rawText: res.rawText, modelUsed: res.modelUsed };
+    } catch (proxyErr: any) {
+      if (directApiKey) {
+        return callGeminiWithFallback(directApiKey, parts);
+      }
+      throw proxyErr;
+    }
+  }
+
+  // 2. If user/build has a direct Gemini API key, use it directly
+  if (directApiKey) {
+    return callGeminiWithFallback(directApiKey, parts);
+  }
+
+  // 3. Auto-probe Supabase Edge Function (/functions/v1/gemini-scan) when Supabase is configured
+  if (supabaseProxyUrl) {
+    try {
+      const res = await callGeminiViaProxy(supabaseProxyUrl, parts, true);
+      return { rawText: res.rawText, modelUsed: res.modelUsed };
+    } catch (supaErr: any) {
+      if (supaErr?.status === 404) {
+        throw new Error(
+          'Gemini API Key missing. Deploy the Supabase Edge Function (gemini-scan) or enter a Gemini API key.'
+        );
+      }
+      throw supaErr;
+    }
+  }
+
+  throw new Error(
+    'Gemini API Key missing. Please configure a shared AI proxy or provide a Gemini API key.'
+  );
+}
+
+/**
  * Calls Google Gemini Vision/Document API to read and analyze
  * the Academic Calendar circular and/or Weekly Timetable image/PDF.
  */
@@ -533,12 +647,7 @@ export async function analyzeAcademicDocumentsWithAI(options: {
   semNumber: number;
   apiKey?: string;
 }): Promise<AIExtractionResult> {
-  const apiKey = (options.apiKey || getStoredGeminiApiKey()).trim();
-  if (!apiKey) {
-    throw new Error(
-      'Gemini API Key missing. Please provide your free Gemini API key to enable AI document scanning.'
-    );
-  }
+  const apiKey = (options.apiKey || '').trim();
 
   const parts: any[] = [];
 
@@ -637,7 +746,7 @@ Return ONLY a valid JSON object matching this exact schema:
     );
   }
 
-  const { rawText, modelUsed } = await callGeminiWithFallback(apiKey, parts);
+  const { rawText, modelUsed } = await executeGeminiRequest(parts, apiKey);
   return parseAndSanitizeResponse(rawText, options.subjects, modelUsed);
 }
 
@@ -651,12 +760,7 @@ export async function extractSubjectsFromDocumentWithAI(options: {
   semNumber: number;
   apiKey?: string;
 }): Promise<AISubjectExtractionResult> {
-  const apiKey = (options.apiKey || getStoredGeminiApiKey()).trim();
-  if (!apiKey) {
-    throw new Error(
-      'Gemini API Key missing. Please provide your free Gemini API key to enable AI document scanning.'
-    );
-  }
+  const apiKey = (options.apiKey || '').trim();
 
   const parsedFile = parseDataUrl(options.fileDataUrl, options.fileName);
   if (!parsedFile) {
@@ -720,7 +824,7 @@ Return ONLY a valid JSON object matching this exact schema:
     },
   ];
 
-  const { rawText, modelUsed } = await callGeminiWithFallback(apiKey, parts);
+  const { rawText, modelUsed } = await executeGeminiRequest(parts, apiKey);
   const parsedJson = cleanAndParseJSON(rawText);
 
   const rawList = Array.isArray(parsedJson?.subjects) ? parsedJson.subjects : [];

@@ -22,6 +22,8 @@ import {
   getStoredGeminiApiKey,
   setStoredGeminiApiKey,
   hasGeminiApiKey,
+  hasSharedGeminiProxy,
+  canAttemptGeminiScan,
   type ExtractedSubjectCandidate,
 } from '../utils/geminiAnalyzer';
 
@@ -80,6 +82,7 @@ export const AISubjectScannerModal: React.FC<Props> = ({
   const [showKeySetup, setShowKeySetup] = useState<boolean>(false);
   const [apiKeyInput, setApiKeyInput] = useState<string>(() => getStoredGeminiApiKey());
   const [hasKey, setHasKey] = useState<boolean>(() => hasGeminiApiKey());
+  const sharedProxyActive = hasSharedGeminiProxy();
 
   useEffect(() => {
     if (isOpen) {
@@ -142,12 +145,12 @@ export const AISubjectScannerModal: React.FC<Props> = ({
       return;
     }
 
-    const key = getStoredGeminiApiKey();
-    if (!key) {
+    if (!canAttemptGeminiScan()) {
       setShowKeySetup(true);
       return;
     }
 
+    const key = getStoredGeminiApiKey();
     setIsScanning(true);
     setScanError(null);
     setScanSummary(null);
@@ -157,7 +160,7 @@ export const AISubjectScannerModal: React.FC<Props> = ({
         fileDataUrl,
         fileName,
         semNumber,
-        apiKey: key,
+        apiKey: key || undefined,
       });
 
       const nonPlaceholderExisting = existingSubjects.filter(
@@ -184,10 +187,13 @@ export const AISubjectScannerModal: React.FC<Props> = ({
       setModelUsed(result.modelUsed || null);
     } catch (err: any) {
       console.error('AI Subject Scan error:', err);
-      setScanError(
+      const msg =
         err?.message ||
-          'AI was unable to extract subjects from this document. Please check the file quality or your API key.'
-      );
+        'AI was unable to extract subjects from this document. Please check the file quality or your API key.';
+      if (msg.includes('Gemini API Key missing')) {
+        setShowKeySetup(true);
+      }
+      setScanError(msg);
     } finally {
       setIsScanning(false);
     }
@@ -270,14 +276,20 @@ export const AISubjectScannerModal: React.FC<Props> = ({
               type="button"
               onClick={() => setShowKeySetup((v) => !v)}
               className={`px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition-all flex items-center gap-1.5 cursor-pointer ${
-                hasKey
+                hasKey || sharedProxyActive
                   ? 'bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/25'
                   : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-500/35'
               }`}
-              title="Configure free Google Gemini API Key"
+              title={
+                sharedProxyActive
+                  ? 'Shared AI Enabled (Optional: override with personal Gemini key)'
+                  : 'Configure free Google Gemini API Key'
+              }
             >
               <Key className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{hasKey ? 'AI Key' : 'Set AI Key'}</span>
+              <span className="hidden sm:inline">
+                {sharedProxyActive ? 'Shared AI' : hasKey ? 'AI Key' : 'Set AI Key'}
+              </span>
             </button>
 
             <button
@@ -294,7 +306,7 @@ export const AISubjectScannerModal: React.FC<Props> = ({
         {/* Body */}
         <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
           {/* Inline Gemini API Key Setup Card */}
-          {(showKeySetup || !hasKey) && (
+          {(showKeySetup || (!hasKey && !canAttemptGeminiScan())) && (
             <div className="p-4 rounded-2xl bg-[#14213D]/60 border border-[#F4EDE0]/20 space-y-3 animate-fadeIn">
               <div className="flex items-start justify-between gap-3">
                 <div>
