@@ -225,23 +225,45 @@ export const SemesterCardsView: React.FC<Props> = ({
                   </h4>
 
                   <div className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border flex items-center gap-1 shadow-xs transition-all cursor-pointer ${
-                        isDone
-                          ? 'bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30'
-                          : 'bg-[#F4EDE0]/8 text-[#F4EDE0]/80 border-[#F4EDE0]/20 hover:bg-[#F4EDE0]/15 hover:text-[#F4EDE0]'
-                      }`}
-                      title={isDone ? 'Completed — click to unmark Done status' : 'Click to mark semester as done'}
-                    >
-                      {isDone ? (
+                    {isDone ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30 flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                        title="Completed — click to toggle Done status"
+                      >
                         <CheckCircle2 className="w-3 h-3 text-[#F4EDE0]" />
-                      ) : (
+                        <span>{isCurrent ? 'ACTIVE • DONE' : 'Done'}</span>
+                      </button>
+                    ) : sem.semNumber < profile.currentSemester ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0]/8 text-[#F4EDE0]/80 border border-[#F4EDE0]/20 hover:bg-[#F4EDE0]/15 hover:text-[#F4EDE0] flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                        title="Click to mark semester as Done"
+                      >
                         <Circle className="w-3 h-3 text-[#F4EDE0]/60" />
-                      )}
-                      <span>{isDone ? 'Done' : 'Mark as Done'}</span>
-                    </button>
+                        <span>Mark as Done</span>
+                      </button>
+                    ) : isCurrent ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0] text-[#14213D] hover:bg-white shadow-md animate-pulse transition-all cursor-pointer"
+                        title="Active semester — click to mark semester as Done"
+                      >
+                        🎯 ACTIVE SEM
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#090e1a]/60 text-[#F4EDE0]/50 border border-[#F4EDE0]/10 hover:text-[#F4EDE0] hover:border-[#F4EDE0]/30 transition-all cursor-pointer"
+                        title="Upcoming semester — click to mark semester as Done"
+                      >
+                        ⏳ UPCOMING
+                      </button>
+                    )}
                   </div>
                 </div>
 
