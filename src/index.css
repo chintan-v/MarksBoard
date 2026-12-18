@@ -770,6 +770,145 @@
 .theme-switch-matrix.is-light .theme-switch-dot {
   fill: #2C1F33;
 }
+
+/* Tactile Single-Slot Squircle Buttons (Cloud Sync & Unified Emoji Avatar) */
+.tactile-square-track {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  padding: 3px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background 320ms ease, border-color 320ms ease, box-shadow 320ms ease;
+}
+
+.tactile-square-track:active .tactile-square-thumb {
+  scale: 0.92;
+}
+
+.tactile-square-track.is-dark {
+  background: linear-gradient(180deg, #090e1a 0%, #101b31 100%);
+  border: 1px solid rgba(244, 237, 224, 0.16);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 1px rgba(244, 237, 224, 0.08);
+}
+
+.tactile-square-track.is-dark:hover {
+  border-color: rgba(244, 237, 224, 0.34);
+}
+
+.tactile-square-track.is-light {
+  background: linear-gradient(180deg, #ddd3c5 0%, #ede4d8 100%);
+  border: 1px solid rgba(185, 163, 139, 0.65);
+  box-shadow: inset 0 2px 4px rgba(44, 31, 51, 0.18), inset 0 -1px 1px rgba(255, 255, 255, 0.75);
+}
+
+.tactile-square-track.is-light:hover {
+  border-color: rgba(44, 31, 51, 0.4);
+}
+
+.tactile-square-thumb {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 320ms ease, box-shadow 320ms ease, scale 160ms ease;
+}
+
+.tactile-square-thumb.is-dark {
+  background: linear-gradient(180deg, #21345c 0%, #14213D 100%);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(244, 237, 224, 0.25);
+}
+
+.tactile-square-thumb.is-light {
+  background: linear-gradient(180deg, #ffffff 0%, #f1ebe3 100%);
+  box-shadow: 0 3px 8px rgba(44, 31, 51, 0.24), 0 1px 2px rgba(44, 31, 51, 0.16);
+}
+
+/* Curved top rim highlight & soft glow for squircle buttons */
+.tactile-square-thumb.is-dark .theme-switch-rim {
+  background: linear-gradient(180deg, rgba(244, 237, 224, 0.6) 0%, rgba(244, 237, 224, 0) 58%);
+}
+
+.tactile-square-thumb.is-light .theme-switch-rim {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(185, 163, 139, 0) 60%);
+}
+
+.tactile-square-thumb.is-synced .theme-switch-rim {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 30%, rgba(16, 185, 129, 0) 64%);
+}
+
+.tactile-square-thumb.is-caution .theme-switch-rim {
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 30%, rgba(245, 158, 11, 0) 64%);
+}
+
+.tactile-square-thumb.is-synced .theme-switch-corona {
+  background: radial-gradient(ellipse at 50% 0%, rgba(52, 211, 153, 0.72), transparent 72%);
+  filter: blur(2px);
+  opacity: 0.9;
+}
+
+.tactile-square-thumb.is-caution .theme-switch-corona {
+  background: radial-gradient(ellipse at 50% 0%, rgba(251, 191, 36, 0.8), transparent 72%);
+  filter: blur(2px);
+  opacity: 0.95;
+}
+
+.tactile-square-thumb.is-avatar.is-light .theme-switch-corona {
+  background: radial-gradient(ellipse at 50% 0%, rgba(44, 31, 51, 0.16), transparent 72%);
+  opacity: 0.6;
+}
+
+.tactile-square-thumb.is-avatar.is-dark .theme-switch-corona {
+  background: radial-gradient(ellipse at 50% 0%, rgba(244, 237, 224, 0.35), transparent 72%);
+  opacity: 0.45;
+}
+
+.cloud-sync-svg {
+  width: 18px;
+  height: 18px;
+  overflow: visible;
+}
+
+.tactile-square-thumb.is-dark .cloud-sync-glyph {
+  stroke: #ffffff !important;
+}
+
+.tactile-square-thumb.is-light .cloud-sync-glyph {
+  stroke: #2C1F33 !important;
+}
+
+.tactile-square-thumb.is-dark .cloud-sync-status.is-synced {
+  stroke: #4ade80 !important;
+}
+
+.tactile-square-thumb.is-light .cloud-sync-status.is-synced {
+  stroke: #0b7340 !important;
+}
+
+.tactile-square-thumb.is-dark .cloud-sync-status.is-caution {
+  stroke: #fbbf24 !important;
+}
+
+.tactile-square-thumb.is-light .cloud-sync-status.is-caution {
+  stroke: #b45309 !important;
+}
+
+.tactile-square-thumb.is-dark .cloud-caution-dot {
+  fill: #fbbf24;
+  stroke: none !important;
+}
+
+.tactile-square-thumb.is-light .cloud-caution-dot {
+  fill: #b45309;
+  stroke: none !important;
+}
 [data-theme="light"] .text-slate-300 {
   color: #2C1F33 !important;
 }
