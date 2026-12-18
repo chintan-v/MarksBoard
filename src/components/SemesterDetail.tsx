@@ -43,6 +43,7 @@ export const SemesterDetail: React.FC<Props> = ({
   onRequireAuth,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [hoveredSemNum, setHoveredSemNum] = useState<number | null>(null);
   const [isAddMenuOpen, setIsAddMenuOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isAiScannerOpen, setIsAiScannerOpen] = useState(false);
@@ -194,21 +195,57 @@ export const SemesterDetail: React.FC<Props> = ({
           <span>Back to All Semesters Overview</span>
         </button>
 
-        {/* Semester Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-2 md:pb-0 scrollbar-none">
-          {allSemesters.map((s) => (
-            <button
-              key={s.semNumber}
-              onClick={() => onSelectSemester(s.semNumber)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                s.semNumber === semester.semNumber
-                  ? 'bg-[#F4EDE0] text-[#14213D] font-bold shadow-md shadow-black/30'
-                  : 'bg-[#F4EDE0]/8 text-[#F4EDE0]/70 hover:bg-[#F4EDE0]/16 hover:text-[#F4EDE0] border border-[#F4EDE0]/10'
-              }`}
-            >
-              Sem {s.semNumber}
-            </button>
-          ))}
+        {/* Semester Spotlight Switcher */}
+        <div className="overflow-x-auto max-w-full scrollbar-none">
+          {(() => {
+            const spotlightSemNum = hoveredSemNum ?? semester.semNumber;
+            const semCount = Math.max(1, allSemesters.length);
+            const activeIdx = allSemesters.findIndex((s) => s.semNumber === spotlightSemNum);
+
+            return (
+              <div
+                onMouseLeave={() => setHoveredSemNum(null)}
+                style={{ gridTemplateColumns: `repeat(${semCount}, minmax(60px, 1fr))` }}
+                className="sem-spotlight-dock relative inline-grid rounded-2xl overflow-hidden select-none"
+              >
+                {activeIdx >= 0 && (
+                  <div
+                    aria-hidden="true"
+                    className="sem-spotlight-tracker pointer-events-none absolute top-0 bottom-0 left-0 z-0"
+                    style={{
+                      width: `${100 / semCount}%`,
+                      transform: `translateX(${activeIdx * 100}%)`,
+                    }}
+                  >
+                    <div className="sem-spotlight-bar" />
+                    <div className="sem-spotlight-cone" />
+                  </div>
+                )}
+
+                {allSemesters.map((s) => {
+                  const isLit = s.semNumber === spotlightSemNum;
+                  return (
+                    <button
+                      key={s.semNumber}
+                      type="button"
+                      onMouseEnter={() => setHoveredSemNum(s.semNumber)}
+                      onFocus={() => setHoveredSemNum(s.semNumber)}
+                      onBlur={() => setHoveredSemNum(null)}
+                      onClick={() => {
+                        setHoveredSemNum(null);
+                        onSelectSemester(s.semNumber);
+                      }}
+                      className={`relative z-10 px-3 sm:px-3.5 py-3 text-xs whitespace-nowrap transition-colors duration-200 cursor-pointer flex items-center justify-center ${
+                        isLit ? 'sem-spotlight-btn-lit' : 'sem-spotlight-btn'
+                      }`}
+                    >
+                      Sem {s.semNumber}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </div>
       </div>
 
