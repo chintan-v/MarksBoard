@@ -84,20 +84,22 @@ export const Navbar: React.FC<Props> = ({
 
         {/* Right: Grading Scale Icon, Cloud Sync, Theme Toggle & Avatar */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Grading Scale (Icon Only) */}
+          {/* Grading Scale (Glassmorphism Curved-Square Icon Button) */}
           <button
             type="button"
             onClick={onOpenGradingScale}
-            className="p-2 rounded-xl text-[#F4EDE0]/85 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10 transition-all cursor-pointer shrink-0 flex items-center justify-center"
+            className={`nav-glass-btn ${theme === 'light' ? 'is-light' : 'is-dark'}`}
             title="View DSU 10-Point CBCS Grading Scale"
             aria-label="View DSU 10-Point CBCS Grading Scale"
           >
-            <Award className="w-5 h-5" />
+            <span className="theme-switch-rim" aria-hidden="true" />
+            <Award className="w-[18px] h-[18px] relative z-10" />
           </button>
 
-          {/* Cloud Database Sync Status (Icon Only, No Box) */}
+          {/* Cloud Database Sync Status (Matching Glassmorphism Curved Square) */}
           <CloudSyncButton
             syncStatus={syncStatus}
+            theme={theme}
             onManualSync={onManualSync}
             onOpenAuth={onOpenAuth}
           />

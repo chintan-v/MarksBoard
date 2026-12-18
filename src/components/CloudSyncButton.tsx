@@ -2,12 +2,14 @@ import React, { useId } from 'react';
 
 interface CloudSyncButtonProps {
   syncStatus: 'synced' | 'syncing' | 'offline' | 'guest';
+  theme?: 'dark' | 'light';
   onManualSync?: () => void;
   onOpenAuth: () => void;
 }
 
 export const CloudSyncButton: React.FC<CloudSyncButtonProps> = ({
   syncStatus,
+  theme = 'dark',
   onManualSync,
   onOpenAuth,
 }) => {
@@ -15,6 +17,7 @@ export const CloudSyncButton: React.FC<CloudSyncButtonProps> = ({
   const maskId = `cloud-knockout-${rawMaskId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const isSynced = syncStatus === 'synced';
   const isSyncing = syncStatus === 'syncing';
+  const isLight = theme === 'light';
 
   const handleClick = () => {
     if (syncStatus === 'guest') {
@@ -41,14 +44,15 @@ export const CloudSyncButton: React.FC<CloudSyncButtonProps> = ({
       onClick={handleClick}
       aria-label={title}
       title={title}
-      className={`p-1.5 rounded-xl text-[#F4EDE0]/85 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10 transition-all cursor-pointer shrink-0 flex items-center justify-center ${
+      className={`nav-glass-btn ${isLight ? 'is-light' : 'is-dark'} ${
         isSyncing ? 'animate-pulse' : ''
       }`}
     >
+      <span className="theme-switch-rim" aria-hidden="true" />
       <svg
         viewBox="0 0 24 24"
         fill="none"
-        className="w-7 h-7 overflow-visible"
+        className="w-[22px] h-[22px] overflow-visible relative z-10"
         aria-hidden="true"
       >
         <defs>
