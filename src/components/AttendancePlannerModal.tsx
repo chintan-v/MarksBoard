@@ -782,7 +782,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                     Sem {safeSemester.semNumber}
                   </span>
                 </div>
-                <p className="font-rouge text-base text-[#F4EDE0]/75 mt-0.5 truncate leading-tight">
+                <p className="font-cursive text-xs text-[#F4EDE0]/80 mt-0.5 truncate leading-tight">
                   Upload Calendar & Timetable together to calculate safe leaves and track class cancellations.
                 </p>
               </div>
@@ -1103,7 +1103,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                           <h4 className="text-sm sm:text-base font-bold text-[#F4EDE0] leading-snug">
                             {analysis.subjectName}
                           </h4>
-                          <p className="font-rouge text-[15px] text-[#F4EDE0]/75 mt-0.5 leading-tight">
+                          <p className="font-cursive text-xs text-[#F4EDE0]/80 mt-0.5 leading-tight">
                             Scheduled: {analysis.totalScheduledClasses} • Conducted so far:{' '}
                             {analysis.conductedClasses}
                             {analysis.cancelledClasses > 0 && (
@@ -1164,7 +1164,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                           </div>
 
                           <div className="flex flex-col items-end gap-1 shrink-0">
-                            <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/75">
+                            <span className="font-cursive text-xs leading-none text-[#F4EDE0]/80">
                               {isLab ? 'Labs Present' : 'Classes Present'}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -1212,7 +1212,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                             <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider">
                               Leave Allowance ({effectiveTarget}% Target)
                             </span>
-                            <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/70">
+                            <span className="font-cursive text-xs leading-none text-[#F4EDE0]/75">
                               Total: {analysis.totalClassesInSemester} {isLab ? 'labs' : 'classes'}
                             </span>
                           </div>
@@ -1965,7 +1965,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
           {activeTab === 'setup' && (
             <div className="px-6 py-4 border-t border-[#F4EDE0]/10 flex items-center justify-between bg-[#090e1a] shrink-0">
               <div className="flex items-center gap-3">
-                <span className="font-rouge text-base text-[#F4EDE0]/70 hidden sm:inline leading-none">
+                <span className="font-cursive text-xs text-[#F4EDE0]/75 hidden sm:inline leading-none">
                   All timetable and attendance data auto-saved to your student profile!
                 </span>
                 {!sharedProxyActive && (

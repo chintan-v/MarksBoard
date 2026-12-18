@@ -116,7 +116,7 @@ export const SemesterCardsView: React.FC<Props> = ({
             <div className="text-3xl sm:text-4xl font-black font-heading text-[#F4EDE0] my-1.5">
               {globalCGPA.cgpa > 0 ? globalCGPA.cgpa : '—'}
             </div>
-            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
+            <span className="font-cursive text-xs text-[#F4EDE0]/80 block leading-snug">
               Target Goal: {profile.targetCGPA}
             </span>
           </div>
@@ -129,7 +129,7 @@ export const SemesterCardsView: React.FC<Props> = ({
             <div className="text-3xl sm:text-4xl font-black font-heading text-[#F4EDE0] my-1.5">
               {globalCGPA.percentage > 0 ? `${globalCGPA.percentage}%` : '—'}
             </div>
-            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
+            <span className="font-cursive text-xs text-[#F4EDE0]/80 block leading-snug">
               Standard University CBCS
             </span>
           </div>
@@ -142,7 +142,7 @@ export const SemesterCardsView: React.FC<Props> = ({
             <div className="text-3xl sm:text-4xl font-black font-heading text-[#F4EDE0] my-1.5">
               {globalCGPA.totalCredits} <span className="text-base font-normal text-[#F4EDE0]/65">Credits</span>
             </div>
-            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
+            <span className="font-cursive text-xs text-[#F4EDE0]/80 block leading-snug">
               {globalCGPA.completedSemestersCount > 0
                 ? `Across ${globalCGPA.completedSemestersCount} Completed ${
                     globalCGPA.completedSemestersCount === 1 ? 'Semester' : 'Semesters'
@@ -163,7 +163,7 @@ export const SemesterCardsView: React.FC<Props> = ({
                globalCGPA.cgpa >= 7.5 ? 'FIRST CLASS ⭐' :
                globalCGPA.cgpa >= 6.0 ? 'GOOD STANDING 🤙' : 'IN RECOVERY 🔒'}
             </div>
-            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
+            <span className="font-cursive text-xs text-[#F4EDE0]/80 block leading-snug">
               {globalCGPA.totalCredits === 0
                 ? 'Enter marks below to calculate standing 📈'
                 : globalCGPA.cgpa >= 10.0
@@ -185,7 +185,7 @@ export const SemesterCardsView: React.FC<Props> = ({
               All Semester Performance Cards
             </h3>
           </div>
-          <span className="font-rouge text-base text-[#F4EDE0]/70 leading-tight">
+          <span className="font-cursive text-xs text-[#F4EDE0]/75 leading-tight">
             Click any semester to manage subjects, marks, and modules
           </span>
         </div>
@@ -268,7 +268,7 @@ export const SemesterCardsView: React.FC<Props> = ({
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-1.5 font-rouge text-[15px] leading-tight text-[#F4EDE0]/70 relative z-10">
+                  <div className="flex items-center gap-1.5 font-cursive text-xs leading-tight text-[#F4EDE0]/75 relative z-10">
                     <span>{sem.academicYear}</span>
                     <span>•</span>
                     <span>{sem.subjects.length} Subjects</span>
@@ -277,14 +277,14 @@ export const SemesterCardsView: React.FC<Props> = ({
                   {/* SGPA & Percentage Meter */}
                   <div className="my-4 p-3 rounded-2xl border flex items-center justify-between transition-colors bg-[#090e1a]/70 border-[#F4EDE0]/10 shadow-inner">
                     <div>
-                      <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/75 block">Semester SGPA</span>
+                      <span className="font-cursive text-xs leading-none text-[#F4EDE0]/80 block">Semester SGPA</span>
                       <div className="text-2xl font-black font-heading text-[#F4EDE0] mt-1">
                         {hasMarks ? result.sgpa : '—'}
                       </div>
                     </div>
 
                     <div className="text-right">
-                      <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/75 block">Credits</span>
+                      <span className="font-cursive text-xs leading-none text-[#F4EDE0]/80 block">Credits</span>
                       <div className="text-sm font-bold font-mono text-[#F4EDE0] mt-1">
                         {result.totalCredits} Cr
                       </div>

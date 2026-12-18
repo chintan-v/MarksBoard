@@ -372,7 +372,7 @@ export const SubjectCard: React.FC<Props> = ({
                 />
               </div>
               <div className="mt-2 pt-1.5 border-t border-[#F4EDE0]/10 flex items-center justify-between text-[11px] font-mono whitespace-nowrap">
-                <span className="font-rouge text-sm leading-none text-[#F4EDE0]/75">Scaled:</span>
+                <span className="font-cursive text-[11px] leading-none text-[#F4EDE0]/80">Scaled:</span>
                 <span className="font-bold text-[#F4EDE0]">
                   {calc.mseScaled}
                   <span className="text-[#F4EDE0]/50 text-[10px]">/{currentMseScale}</span>
@@ -382,7 +382,7 @@ export const SubjectCard: React.FC<Props> = ({
           ) : (
             <div className="p-3 rounded-2xl bg-[#090e1a]/40 border border-[#F4EDE0]/8 flex flex-col items-center justify-center text-center">
               <span className="text-xs font-bold text-[#F4EDE0]/60">MSE</span>
-              <span className="font-rouge text-sm text-[#F4EDE0]/55 mt-1">No Exam</span>
+              <span className="font-cursive text-xs text-[#F4EDE0]/65 mt-1">No Exam</span>
             </div>
           )}
 
@@ -410,7 +410,7 @@ export const SubjectCard: React.FC<Props> = ({
               />
             </div>
             <div className="mt-2 pt-1.5 border-t border-[#F4EDE0]/10 flex items-center justify-between text-[11px] font-mono whitespace-nowrap">
-              <span className="font-rouge text-sm leading-none text-[#F4EDE0]/75">Score:</span>
+              <span className="font-cursive text-[11px] leading-none text-[#F4EDE0]/80">Score:</span>
               <span className="font-bold text-[#F4EDE0]">
                 {calc.ciaScaled}
                 <span className="text-[#F4EDE0]/50 text-[10px]">/{calc.ciaMax}</span>
@@ -443,7 +443,7 @@ export const SubjectCard: React.FC<Props> = ({
                 />
               </div>
               <div className="mt-2 pt-1.5 border-t border-[#F4EDE0]/10 flex items-center justify-between text-[11px] font-mono whitespace-nowrap">
-                <span className="font-rouge text-sm leading-none text-[#F4EDE0]/75">Scaled:</span>
+                <span className="font-cursive text-[11px] leading-none text-[#F4EDE0]/80">Scaled:</span>
                 <span className="font-bold text-[#F4EDE0]">
                   {calc.seeScaled}
                   <span className="text-[#F4EDE0]/50 text-[10px]">/40</span>
@@ -453,19 +453,19 @@ export const SubjectCard: React.FC<Props> = ({
           ) : (
             <div className="p-3 rounded-2xl bg-[#090e1a]/40 border border-[#F4EDE0]/8 flex flex-col items-center justify-center text-center">
               <span className="text-xs font-bold text-[#F4EDE0]/60">SEE</span>
-              <span className="font-rouge text-sm text-[#F4EDE0]/55 mt-1">100% CIE</span>
+              <span className="font-cursive text-xs text-[#F4EDE0]/65 mt-1">100% CIE</span>
             </div>
           )}
         </div>
 
         {/* Unified Internals Summary Strip */}
         <div className="px-3.5 py-2 rounded-xl bg-[#090e1a]/55 border border-[#F4EDE0]/10 flex items-center justify-between text-xs mb-3.5">
-          <div className="flex items-center gap-1.5 text-[#F4EDE0]/80">
-            <span className="font-rouge text-[15px] leading-none">Total Internals (CIE):</span>
+          <div className="flex items-center gap-1.5 text-[#F4EDE0]/85">
+            <span className="font-cursive text-xs leading-none">Total Internals (CIE):</span>
           </div>
           <div className="font-mono font-bold text-[#F4EDE0]">
             {calc.totalInternals}{' '}
-            <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/65">
+            <span className="font-cursive text-xs leading-none text-[#F4EDE0]/75">
               / {subject.hasSEE ? 60 : 100} Marks
             </span>
           </div>
@@ -490,7 +490,7 @@ export const SubjectCard: React.FC<Props> = ({
               <div className="text-xs font-bold text-[#F4EDE0] font-mono">
                 {calc.gradePoint} GP
               </div>
-              <div className="font-rouge text-[15px] leading-none text-[#F4EDE0]/75 mt-0.5">
+              <div className="font-cursive text-xs leading-none text-[#F4EDE0]/80 mt-0.5">
                 {calc.creditPoints} CP
               </div>
             </div>

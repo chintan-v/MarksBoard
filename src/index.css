@@ -42,9 +42,14 @@
     font-style: italic;
   }
   .font-rouge {
-    font-family: 'Rouge Script', 'Plus Jakarta Sans', cursive;
+    font-family: 'Rouge Script', 'Courgette', cursive;
     font-weight: 400 !important;
     letter-spacing: 0.02em;
+  }
+  .font-cursive {
+    font-family: 'Courgette', 'Plus Jakarta Sans', cursive;
+    font-weight: 400 !important;
+    letter-spacing: 0.015em;
   }
   ::selection {
     background-color: #F4EDE0;
