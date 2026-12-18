@@ -72,24 +72,23 @@ export const Navbar: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Center: Overview Navigation */}
-        <div className="hidden md:flex items-center p-1 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/12 backdrop-blur-md shadow-inner">
+        {/* Right: Navigation, Tools & Profile Action */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Overview */}
           <button
             type="button"
             onClick={onSelectOverview}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all cursor-pointer shrink-0 ${
               isOverviewActive
-                ? 'bg-[#F4EDE0] text-[#14213D] font-bold shadow-md shadow-black/30'
-                : 'text-[#F4EDE0]/70 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10'
+                ? 'bg-[#F4EDE0] text-[#14213D] font-bold border border-[#F4EDE0] shadow-md shadow-black/30'
+                : 'font-medium bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 text-[#F4EDE0] border border-[#F4EDE0]/15 backdrop-blur-sm shadow-xs'
             }`}
+            title="Semester Overview Dashboard"
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Overview</span>
+            <span className="hidden sm:inline">Overview</span>
           </button>
-        </div>
 
-        {/* Right: Tools & Profile Action */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Grading Scale */}
           <button
             type="button"
@@ -186,33 +185,33 @@ export const Navbar: React.FC<Props> = ({
               </>
             ) : (
               <>
-                <Sun className="w-3.5 h-3.5 text-amber-300" />
+                <Sun className="w-3.5 h-3.5 text-white" />
                 <span className="hidden sm:inline font-bold">Light Mode</span>
               </>
             )}
           </button>
 
-          {/* Profile & Avatar */}
+          {/* Profile & Settings */}
           <button
             type="button"
             onClick={onOpenProfile}
-            className="flex items-center gap-2 p-1.5 sm:px-3 sm:py-1.5 rounded-2xl bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 border border-[#F4EDE0]/15 hover:border-[#F4EDE0]/35 transition-all group cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 text-[#F4EDE0] border border-[#F4EDE0]/15 hover:border-[#F4EDE0]/35 transition-all cursor-pointer backdrop-blur-sm shadow-xs shrink-0"
+            title="Engineer Profile & Settings"
           >
-            <div className="w-8 h-8 rounded-xl bg-[#14213D] border border-[#F4EDE0]/25 flex items-center justify-center text-lg overflow-hidden shrink-0 shadow-inner">
-              {profile.avatar.startsWith('http') ? (
-                <img src={profile.avatar} alt="Profile" className="w-full h-full object-cover" />
-              ) : (
-                <span>{profile.avatar}</span>
-              )}
-            </div>
-            <div className="text-left hidden lg:block">
-              <div className="text-xs font-bold text-[#F4EDE0] group-hover:text-white transition-colors leading-tight">
-                {profile.name}
-              </div>
-              <div className="text-[10px] font-mono text-[#F4EDE0]/60 leading-tight">
-                {profile.usn}
-              </div>
-            </div>
+            {profile.avatar.startsWith('http') ? (
+              <img
+                src={profile.avatar}
+                alt="Profile"
+                className="w-3.5 h-3.5 rounded-full object-cover shrink-0"
+              />
+            ) : (
+              <span className="text-sm leading-4 inline-flex items-center justify-center h-3.5 shrink-0">
+                {profile.avatar}
+              </span>
+            )}
+            <span className="hidden lg:inline truncate max-w-[130px] leading-4">
+              {profile.name}
+            </span>
           </button>
 
           {/* Switch Account */}

@@ -37,6 +37,10 @@
   code, pre, .font-mono {
     font-family: 'JetBrains Mono', monospace;
   }
+  .font-flex {
+    font-family: 'Exo 2', 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    font-style: italic;
+  }
   ::selection {
     background-color: #F4EDE0;
     color: #14213D;

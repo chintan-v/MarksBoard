@@ -7,6 +7,7 @@ import {
   BookOpen,
   Search,
   CheckCircle2,
+  Circle,
   Calendar,
   ChevronDown,
   PenLine,
@@ -221,13 +222,13 @@ export const SemesterDetail: React.FC<Props> = ({
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-[#F4EDE0]/12 pb-6">
           <div className="space-y-3">
             <div className="flex items-center gap-3.5">
-              <span className="w-12 h-12 rounded-2xl bg-[#F4EDE0]/10 border border-[#F4EDE0]/15 shadow-sm shrink-0 flex items-center justify-center text-3xl overflow-hidden">
+              <div className="shrink-0 flex items-center justify-center select-none">
                 {profile.avatar?.startsWith('http') ? (
-                  <img src={profile.avatar} alt="Profile" className="w-full h-full object-cover" />
+                  <img src={profile.avatar} alt="Profile" className="w-11 h-11 rounded-full object-cover" />
                 ) : (
-                  <span>{profile.avatar || '👨‍💻'}</span>
+                  <span className="text-4xl leading-none">{profile.avatar || '👨‍💻'}</span>
                 )}
-              </span>
+              </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-[#F4EDE0] tracking-tight">
                   {(() => {
@@ -268,8 +269,12 @@ export const SemesterDetail: React.FC<Props> = ({
               }`}
               title={semester.isCompleted ? 'Click to unmark semester' : 'Click to mark semester as done'}
             >
-              <CheckCircle2 className={`w-3.5 h-3.5 ${semester.isCompleted ? 'text-[#F4EDE0]' : 'text-[#F4EDE0]/60'}`} />
-              <span>{semester.isCompleted ? 'Done ✅' : 'Mark as Done'}</span>
+              {semester.isCompleted ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#F4EDE0]" />
+              ) : (
+                <Circle className="w-3.5 h-3.5 text-[#F4EDE0]/60" />
+              )}
+              <span>{semester.isCompleted ? 'Done' : 'Mark as Done'}</span>
             </button>
           </div>
         </div>

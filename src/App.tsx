@@ -289,7 +289,6 @@ export function App() {
             profile={profile}
             onSelectSemester={handleSelectSemester}
             onSimulateSemester={handleSimulateSemester}
-            onOpenProfile={() => setIsProfileModalOpen(true)}
             onRequireAuth={handleRequireAuth}
             onUpdateSemester={handleUpdateSemester}
           />

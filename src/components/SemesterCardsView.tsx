@@ -16,7 +16,6 @@ interface Props {
   profile: StudentProfile;
   onSelectSemester: (semNumber: number) => void;
   onSimulateSemester: (semNumber: number) => void;
-  onOpenProfile?: () => void;
   onRequireAuth?: (reason: string) => void;
   onUpdateSemester?: (updated: Semester) => void;
 }
@@ -25,7 +24,6 @@ export const SemesterCardsView: React.FC<Props> = ({
   profile,
   onSelectSemester,
   onSimulateSemester,
-  onOpenProfile,
   onRequireAuth,
   onUpdateSemester,
 }) => {
@@ -42,18 +40,13 @@ export const SemesterCardsView: React.FC<Props> = ({
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-[#F4EDE0]/12 pb-6">
           <div className="space-y-3">
             <div className="flex items-center gap-3.5">
-              <button
-                type="button"
-                onClick={onOpenProfile}
-                title="Edit Profile & Bio"
-                className="w-12 h-12 rounded-2xl bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 cursor-pointer border border-[#F4EDE0]/15 hover:border-[#F4EDE0]/40 shadow-sm shrink-0 transition-all flex items-center justify-center text-3xl overflow-hidden"
-              >
+              <div className="shrink-0 flex items-center justify-center select-none">
                 {profile.avatar?.startsWith('http') ? (
-                  <img src={profile.avatar} alt="Profile" className="w-full h-full object-cover" />
+                  <img src={profile.avatar} alt="Profile" className="w-11 h-11 rounded-full object-cover" />
                 ) : (
-                  <span>{profile.avatar || '👨‍💻'}</span>
+                  <span className="text-4xl leading-none">{profile.avatar || '👨‍💻'}</span>
                 )}
-              </button>
+              </div>
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-2xl sm:text-3xl font-extrabold font-heading text-[#F4EDE0] tracking-tight">
@@ -206,10 +199,41 @@ export const SemesterCardsView: React.FC<Props> = ({
                   <div className="absolute top-0 right-0 w-36 h-36 bg-[#F4EDE0]/6 rounded-full blur-2xl pointer-events-none" />
                 ) : null}
 
-                {/* Top Bar: Status Badge in Top Left + Academic Meta on Top Right */}
-                <div className="flex items-center justify-between gap-2 mb-3 relative z-10">
-                  {sem.semNumber < profile.currentSemester ? (
-                    isDone ? (
+                {/* Top Bar: Semester Title on Top Left + Done / Status Badge on Top Right */}
+                <div className="flex items-center justify-between gap-2 mb-1 relative z-10">
+                  <h4 className="text-lg font-bold font-heading text-[#F4EDE0] group-hover:text-white transition-colors">
+                    {sem.title}
+                  </h4>
+
+                  <div className="shrink-0">
+                    {sem.semNumber < profile.currentSemester ? (
+                      isDone ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!onUpdateSemester) return;
+                            if (profile.isGuest) {
+                              onRequireAuth?.('toggle semester completion status');
+                              return;
+                            }
+                            onUpdateSemester({
+                              ...sem,
+                              isCompleted: !sem.isCompleted,
+                            });
+                          }}
+                          className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30 flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                          title="Completed — click to toggle Done status"
+                        >
+                          <CheckCircle2 className="w-3 h-3 text-[#F4EDE0]" />
+                          <span>Done</span>
+                        </button>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 shadow-xs">
+                          <span>⚠️ Incomplete</span>
+                        </span>
+                      )
+                    ) : isDone ? (
                       <button
                         type="button"
                         onClick={(e) => {
@@ -228,55 +252,26 @@ export const SemesterCardsView: React.FC<Props> = ({
                         title="Completed — click to toggle Done status"
                       >
                         <CheckCircle2 className="w-3 h-3 text-[#F4EDE0]" />
-                        <span>Done</span>
+                        <span>{isCurrent ? 'ACTIVE • DONE' : 'Done'}</span>
                       </button>
-                    ) : (
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 shadow-xs">
-                        <span>⚠️ Incomplete</span>
+                    ) : isCurrent ? (
+                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0] text-[#14213D] shadow-md animate-pulse">
+                        🎯 ACTIVE SEM
                       </span>
-                    )
-                  ) : isDone ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (!onUpdateSemester) return;
-                        if (profile.isGuest) {
-                          onRequireAuth?.('toggle semester completion status');
-                          return;
-                        }
-                        onUpdateSemester({
-                          ...sem,
-                          isCompleted: !sem.isCompleted,
-                        });
-                      }}
-                      className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30 flex items-center gap-1 shadow-xs transition-all cursor-pointer"
-                      title="Completed — click to toggle Done status"
-                    >
-                      <CheckCircle2 className="w-3 h-3 text-[#F4EDE0]" />
-                      <span>{isCurrent ? 'ACTIVE • DONE' : 'Done'}</span>
-                    </button>
-                  ) : isCurrent ? (
-                    <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0] text-[#14213D] shadow-md animate-pulse">
-                      🎯 ACTIVE SEM
-                    </span>
-                  ) : (
-                    <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#090e1a]/60 text-[#F4EDE0]/50 border border-[#F4EDE0]/10">
-                      ⏳ UPCOMING
-                    </span>
-                  )}
-
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#F4EDE0]/60 font-medium">
-                    <span>{sem.academicYear}</span>
-                    <span>•</span>
-                    <span>{sem.subjects.length} Subjects</span>
+                    ) : (
+                      <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#090e1a]/60 text-[#F4EDE0]/50 border border-[#F4EDE0]/10">
+                        ⏳ UPCOMING
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-lg font-bold font-heading text-[#F4EDE0] group-hover:text-white transition-colors">
-                    {sem.title}
-                  </h4>
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#F4EDE0]/60 font-medium relative z-10">
+                    <span>{sem.academicYear}</span>
+                    <span>•</span>
+                    <span>{sem.subjects.length} Subjects</span>
+                  </div>
 
                   {/* SGPA & Percentage Meter */}
                   <div className="my-4 p-3 rounded-2xl border flex items-center justify-between transition-colors bg-[#090e1a]/70 border-[#F4EDE0]/10 shadow-inner">
@@ -295,16 +290,16 @@ export const SemesterCardsView: React.FC<Props> = ({
                     </div>
                   </div>
 
-                  {/* Vibe badge */}
+                  {/* Semester flex tag (borderless italic text) */}
                   {hasMarks ? (
-                    <div className="mb-3 flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-[#F4EDE0]/15 text-[#F4EDE0] border-[#F4EDE0]/25 shadow-xs">
+                    <div className="mb-3">
+                      <span className="font-flex text-xs font-bold tracking-wider text-[#F4EDE0]/90 inline-block">
                         {result.statusBadge.label}
                       </span>
                     </div>
                   ) : (
                     <div className="mb-3">
-                      <span className="text-[10px] text-[#F4EDE0]/50 bg-[#090e1a]/50 px-2 py-0.5 rounded border border-[#F4EDE0]/10">
+                      <span className="font-flex text-[11px] font-semibold tracking-wide text-[#F4EDE0]/55 inline-block">
                         Marks Pending Entry
                       </span>
                     </div>
