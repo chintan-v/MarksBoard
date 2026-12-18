@@ -517,20 +517,15 @@ export const ProfileModal: React.FC<Props> = ({
           {/* Account Deletion */}
           {!profile.isGuest && (
             <div className="p-4 rounded-2xl glass-card border border-[#F4EDE0]/12 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[#F4EDE0]">
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setIsDeletingAccount((prev) => !prev)}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 border border-[#F4EDE0]/20 text-[#F4EDE0] font-semibold transition-colors cursor-pointer"
+                >
                   <Trash2 className="w-4 h-4 text-[#F4EDE0]" />
-                  <span className="font-semibold">Delete Account</span>
-                </div>
-                {!isDeletingAccount && (
-                  <button
-                    type="button"
-                    onClick={() => setIsDeletingAccount(true)}
-                    className="px-3 py-1 rounded-xl bg-[#F4EDE0]/10 hover:bg-[#F4EDE0]/20 border border-[#F4EDE0]/20 text-[#F4EDE0] text-[11px] font-medium transition-colors cursor-pointer"
-                  >
-                    Delete Account
-                  </button>
-                )}
+                  <span>Delete Account</span>
+                </button>
               </div>
 
               {isDeletingAccount ? (

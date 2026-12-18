@@ -266,10 +266,8 @@ export function App() {
       {/* Top Navbar */}
       <Navbar
         profile={profile}
-        activeSemesterNum={activeSemNum}
         isOverviewActive={viewMode === 'overview'}
         onSelectOverview={handleSelectOverview}
-        onSelectSemester={handleSelectSemester}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onOpenAuth={() => {
           setAuthPromptReason(null);

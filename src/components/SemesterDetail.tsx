@@ -211,53 +211,13 @@ export const SemesterDetail: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Previous Semester Context Banner */}
-      {semester.semNumber < profile.currentSemester && (
-        <div className="p-4 rounded-2xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg border transition-all duration-300 glass-panel border-[#F4EDE0]/20 bg-gradient-to-r from-[#14213D]/95 via-[#182747]/85 to-[#14213D]/95 text-[#F4EDE0]">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 font-bold border bg-[#F4EDE0]/15 border-[#F4EDE0]/30 text-[#F4EDE0]">
-              S{semester.semNumber}
-            </div>
-            <div>
-              <strong className="font-bold block text-sm text-[#F4EDE0]">
-                {semester.isCompleted
-                  ? `Semester ${semester.semNumber} Marked as Complete ✅`
-                  : `Past Semester Marks Entry (Active Semester is S${profile.currentSemester})`}
-              </strong>
-              <span className="text-[11px] text-[#F4EDE0]/70">
-                {semester.isCompleted
-                  ? 'All course marks and SGPA for this semester are recorded into your degree calculation.'
-                  : 'Enter your MSE, CIA & SEE scores below to accurately compute your historic SGPA and cumulative CGPA.'}
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (profile.isGuest) {
-                onRequireAuth?.('mark semester completion status');
-                return;
-              }
-              onUpdateSemester({ ...semester, isCompleted: !semester.isCompleted });
-            }}
-            className={`px-3.5 py-1.5 rounded-xl font-bold text-xs shrink-0 transition-all border cursor-pointer ${
-              semester.isCompleted
-                ? 'bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30'
-                : 'bg-[#F4EDE0] hover:bg-white text-[#14213D] border-[#F4EDE0] shadow-md'
-            }`}
-          >
-            {semester.isCompleted ? 'Marked Complete ✅' : 'Mark Semester as Done'}
-          </button>
-        </div>
-      )}
-
       {/* Main Top Card - Full Width, High-Impact & Spacious */}
       <div className="w-full glass-panel rounded-3xl border border-[#F4EDE0]/16 p-6 sm:p-8 relative overflow-hidden shadow-2xl space-y-6 transition-all duration-300 bg-gradient-to-br from-[#14213D]/90 via-[#1a2b4f]/75 to-[#14213D]/90">
         {/* Ambient Glows */}
         <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full blur-[140px] pointer-events-none bg-[#F4EDE0]/8" />
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#14213D]/80 rounded-full blur-[120px] pointer-events-none" />
 
-        {/* Top Header Row: Greeting & Bio with dedicated breathing space */}
+        {/* Top Header Row: Greeting, Tagline, Semester & Mark as Done */}
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-[#F4EDE0]/12 pb-6">
           <div className="space-y-3">
             <div className="flex items-center gap-3.5">
@@ -278,54 +238,39 @@ export const SemesterDetail: React.FC<Props> = ({
                     return `Midnight oil burning, ${profile.name.split(' ')[0]} 🌙`;
                   })()}
                 </h1>
-                <div className="text-xs text-[#F4EDE0]/65 font-medium mt-1">
-                  {profile.branch} • <span className="font-mono text-[#F4EDE0] font-bold">{profile.usn}</span> • {profile.college}
-                </div>
+                {profile.bio && (
+                  <div className="text-xs sm:text-sm text-[#F4EDE0]/80 font-medium mt-1">
+                    {profile.bio}
+                  </div>
+                )}
               </div>
             </div>
-
-            {/* Dedicated Bio Banner with roomy spacing */}
-            {profile.bio && (
-              <div className="pt-0.5">
-                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#F4EDE0]/12 text-[#F4EDE0] border border-[#F4EDE0]/25 text-xs font-medium shadow-xs backdrop-blur-sm">
-                  <span>{profile.bio}</span>
-                </span>
-              </div>
-            )}
           </div>
 
-          {/* Semester Badge & Scheme */}
-          <div className="flex flex-col sm:items-end gap-1.5 self-start md:self-auto">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono font-bold px-3 py-1 rounded-full bg-[#F4EDE0]/15 text-[#F4EDE0] border border-[#F4EDE0]/30 text-xs">
-                {semester.academicYear}
-              </span>
-              <span className="font-heading font-extrabold text-[#F4EDE0] text-lg">
-                {semester.title} Dashboard
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  if (profile.isGuest) {
-                    onRequireAuth?.('mark semester completion status');
-                    return;
-                  }
-                  onUpdateSemester({ ...semester, isCompleted: !semester.isCompleted });
-                }}
-                className={`px-3 py-1 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all border cursor-pointer ${
-                  semester.isCompleted
-                    ? 'bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30'
-                    : 'bg-[#F4EDE0]/8 text-[#F4EDE0]/70 border-[#F4EDE0]/15 hover:bg-[#F4EDE0]/15 hover:text-[#F4EDE0]'
-                }`}
-                title={semester.isCompleted ? 'Click to unmark semester' : 'Click to mark semester as done'}
-              >
-                <CheckCircle2 className={`w-3.5 h-3.5 ${semester.isCompleted ? 'text-[#F4EDE0]' : 'text-[#F4EDE0]/50'}`} />
-                <span>{semester.isCompleted ? 'Done ✅' : 'Mark as Done'}</span>
-              </button>
-            </div>
-            <span className="text-[#F4EDE0]/65 text-xs">
-              CBCS Scheme: Standard 30 MSE + 30 CIA (or 20+40) + 40 SEE (100 Max)
+          {/* Which Semester + Mark as Done Button */}
+          <div className="flex items-center gap-3 flex-wrap self-start md:self-auto">
+            <span className="font-heading font-extrabold text-[#F4EDE0] text-lg">
+              {semester.title}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (profile.isGuest) {
+                  onRequireAuth?.('mark semester completion status');
+                  return;
+                }
+                onUpdateSemester({ ...semester, isCompleted: !semester.isCompleted });
+              }}
+              className={`px-3.5 py-1.5 rounded-full font-bold text-xs flex items-center gap-1.5 transition-all border cursor-pointer ${
+                semester.isCompleted
+                  ? 'bg-[#F4EDE0]/20 text-[#F4EDE0] border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30'
+                  : 'bg-[#F4EDE0]/8 text-[#F4EDE0]/80 border-[#F4EDE0]/20 hover:bg-[#F4EDE0]/15 hover:text-[#F4EDE0]'
+              }`}
+              title={semester.isCompleted ? 'Click to unmark semester' : 'Click to mark semester as done'}
+            >
+              <CheckCircle2 className={`w-3.5 h-3.5 ${semester.isCompleted ? 'text-[#F4EDE0]' : 'text-[#F4EDE0]/60'}`} />
+              <span>{semester.isCompleted ? 'Done ✅' : 'Mark as Done'}</span>
+            </button>
           </div>
         </div>
 

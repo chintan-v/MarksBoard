@@ -15,10 +15,8 @@ import type { StudentProfile } from '../types';
 
 interface Props {
   profile: StudentProfile;
-  activeSemesterNum: number;
   isOverviewActive: boolean;
   onSelectOverview: () => void;
-  onSelectSemester: (semNum: number) => void;
   onOpenProfile: () => void;
   onOpenAuth: () => void;
   onOpenGradingScale: () => void;
@@ -32,10 +30,8 @@ interface Props {
 
 export const Navbar: React.FC<Props> = ({
   profile,
-  activeSemesterNum,
   isOverviewActive,
   onSelectOverview,
-  onSelectSemester,
   onOpenProfile,
   onOpenAuth,
   onOpenGradingScale,
@@ -76,12 +72,12 @@ export const Navbar: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Center: Interactive Semester Quick-Jump Navigation */}
-        <div className="hidden md:flex items-center gap-1 p-1 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/12 backdrop-blur-md overflow-x-auto shadow-inner">
+        {/* Center: Overview Navigation */}
+        <div className="hidden md:flex items-center p-1 rounded-2xl bg-[#090e1a]/70 border border-[#F4EDE0]/12 backdrop-blur-md shadow-inner">
           <button
             type="button"
             onClick={onSelectOverview}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
               isOverviewActive
                 ? 'bg-[#F4EDE0] text-[#14213D] font-bold shadow-md shadow-black/30'
                 : 'text-[#F4EDE0]/70 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10'
@@ -90,26 +86,6 @@ export const Navbar: React.FC<Props> = ({
             <Layers className="w-3.5 h-3.5" />
             <span>Overview</span>
           </button>
-
-          <div className="h-4 w-px bg-[#F4EDE0]/15 mx-1" />
-
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => {
-            const isActive = !isOverviewActive && activeSemesterNum === num;
-            return (
-              <button
-                key={num}
-                type="button"
-                onClick={() => onSelectSemester(num)}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-[#F4EDE0] text-[#14213D] shadow-md shadow-black/30 scale-105'
-                    : 'text-[#F4EDE0]/70 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10'
-                }`}
-              >
-                S{num}
-              </button>
-            );
-          })}
         </div>
 
         {/* Right: Tools & Profile Action */}
