@@ -620,7 +620,8 @@
 }
 
 [data-theme="light"] .sem-spotlight-btn {
-  color: rgba(44, 31, 51, 0.48);
+  color: #FFFFFF;
+  text-shadow: 0 1px 2px rgba(44, 31, 51, 0.15);
 }
 
 [data-theme="light"] .sem-spotlight-btn-lit {
