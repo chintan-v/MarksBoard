@@ -8,10 +8,9 @@ import {
   Cloud,
   CloudOff,
   RefreshCw,
-  Sun,
-  Moon,
 } from 'lucide-react';
 import type { StudentProfile } from '../types';
+import { ThemeToggle } from './ThemeToggle';
 
 interface Props {
   profile: StudentProfile;
@@ -163,33 +162,8 @@ export const Navbar: React.FC<Props> = ({
             </button>
           )}
 
-          {/* Theme Switcher: Dark (Navy & Cream) <-> Light (Antique Gold & Deep Violet 7:3) */}
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl text-xs font-medium transition-all cursor-pointer shadow-xs hover:scale-[1.03] active:scale-[0.97] ${
-              theme === 'light'
-                ? 'theme-toggle-light-btn bg-[#FAF5EE] text-[#2C1F33] border border-[#B9A38B]/60 shadow-md shadow-[#2C1F33]/10 hover:bg-white hover:border-[#2C1F33]/40'
-                : 'bg-[#F4EDE0]/12 hover:bg-[#F4EDE0]/22 text-[#F4EDE0] border border-[#F4EDE0]/25'
-            }`}
-            title={
-              theme === 'light'
-                ? 'Switch to Dark Theme (Navy #14213D & Cream #F4EDE0)'
-                : 'Switch to Light Theme (Antique Gold #B9A38B & Deep Violet #2C1F33)'
-            }
-          >
-            {theme === 'light' ? (
-              <>
-                <Moon className="w-3.5 h-3.5 text-[#2C1F33]" />
-                <span className="hidden sm:inline font-bold text-[#2C1F33]">Dark Mode</span>
-              </>
-            ) : (
-              <>
-                <Sun className="w-3.5 h-3.5 text-white" />
-                <span className="hidden sm:inline font-bold">Light Mode</span>
-              </>
-            )}
-          </button>
+          {/* Theme Switcher: Tactile Animated Dark <-> Light Toggle */}
+          <ThemeToggle theme={theme} onToggle={() => onToggleTheme?.()} />
 
           {/* Profile & Settings */}
           <button
