@@ -158,6 +158,7 @@ export interface Semester {
   academicYear: string;
   subjects: Subject[];
   isCompleted?: boolean;
+  manuallyUnmarked?: boolean;
   attendanceConfig?: SemesterAttendanceConfig;
 }
 

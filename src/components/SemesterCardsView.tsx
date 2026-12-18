@@ -29,6 +29,24 @@ export const SemesterCardsView: React.FC<Props> = ({
 }) => {
   const globalCGPA = calculateCGPA(profile.semesters, profile.currentSemester);
 
+  const handleToggleSemesterDone = (
+    e: React.MouseEvent,
+    sem: Semester,
+    isDone: boolean
+  ) => {
+    e.stopPropagation();
+    if (!onUpdateSemester) return;
+    if (profile.isGuest) {
+      onRequireAuth?.('toggle semester completion status');
+      return;
+    }
+    onUpdateSemester({
+      ...sem,
+      isCompleted: !isDone,
+      manuallyUnmarked: isDone,
+    });
+  };
+
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Main Top Card - Full Width, High-Impact & Spacious */}
@@ -37,7 +55,7 @@ export const SemesterCardsView: React.FC<Props> = ({
         <div className="absolute bottom-0 left-0 w-80 h-80 bg-[#14213D]/80 rounded-full blur-[120px] pointer-events-none" />
 
         {/* Top Header Row: Greeting & Tagline */}
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 border-b border-[#F4EDE0]/12 pb-6">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 pb-1">
           <div className="space-y-3">
             <div className="flex items-center gap-3.5">
               <div className="shrink-0 flex items-center justify-center select-none">
@@ -87,10 +105,10 @@ export const SemesterCardsView: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* Bottom Metrics: Full-Width 4-Box Cohesive Grid */}
-        <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-          {/* Card 1: Cumulative CGPA */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+        {/* Bottom Metrics: Full-Width 4-Column Bar with Vertical Dividers */}
+        <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-y-6 w-full">
+          {/* Metric 1: Cumulative CGPA */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Cumulative CGPA
             </span>
@@ -102,8 +120,8 @@ export const SemesterCardsView: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* Card 2: Percentage */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+          {/* Metric 2: Percentage */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between border-l border-[#F4EDE0]/15">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Degree Percentage
             </span>
@@ -115,8 +133,8 @@ export const SemesterCardsView: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* Card 3: Total Credits */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+          {/* Metric 3: Total Credits */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between lg:border-l lg:border-[#F4EDE0]/15">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Earned Degree Credits
             </span>
@@ -132,8 +150,8 @@ export const SemesterCardsView: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* Card 4: Degree Standing */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+          {/* Metric 4: Degree Standing */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between border-l border-[#F4EDE0]/15">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Academic Standing
             </span>
@@ -206,62 +224,43 @@ export const SemesterCardsView: React.FC<Props> = ({
                   </h4>
 
                   <div className="shrink-0">
-                    {sem.semNumber < profile.currentSemester ? (
-                      isDone ? (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (!onUpdateSemester) return;
-                            if (profile.isGuest) {
-                              onRequireAuth?.('toggle semester completion status');
-                              return;
-                            }
-                            onUpdateSemester({
-                              ...sem,
-                              isCompleted: !sem.isCompleted,
-                            });
-                          }}
-                          className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30 flex items-center gap-1 shadow-xs transition-all cursor-pointer"
-                          title="Completed — click to toggle Done status"
-                        >
-                          <CheckCircle2 className="w-3 h-3 text-[#F4EDE0]" />
-                          <span>Done</span>
-                        </button>
-                      ) : (
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 flex items-center gap-1 shadow-xs">
-                          <span>⚠️ Incomplete</span>
-                        </span>
-                      )
-                    ) : isDone ? (
+                    {isDone ? (
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (!onUpdateSemester) return;
-                          if (profile.isGuest) {
-                            onRequireAuth?.('toggle semester completion status');
-                            return;
-                          }
-                          onUpdateSemester({
-                            ...sem,
-                            isCompleted: !sem.isCompleted,
-                          });
-                        }}
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
                         className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0]/20 text-[#F4EDE0] border border-[#F4EDE0]/35 hover:bg-[#F4EDE0]/30 flex items-center gap-1 shadow-xs transition-all cursor-pointer"
                         title="Completed — click to toggle Done status"
                       >
                         <CheckCircle2 className="w-3 h-3 text-[#F4EDE0]" />
                         <span>{isCurrent ? 'ACTIVE • DONE' : 'Done'}</span>
                       </button>
+                    ) : sem.semNumber < profile.currentSemester ? (
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                        title="Incomplete — click to mark semester as Done"
+                      >
+                        <span>⚠️ Incomplete</span>
+                      </button>
                     ) : isCurrent ? (
-                      <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0] text-[#14213D] shadow-md animate-pulse">
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F4EDE0] text-[#14213D] hover:bg-white shadow-md animate-pulse transition-all cursor-pointer"
+                        title="Active semester — click to mark semester as Done"
+                      >
                         🎯 ACTIVE SEM
-                      </span>
+                      </button>
                     ) : (
-                      <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#090e1a]/60 text-[#F4EDE0]/50 border border-[#F4EDE0]/10">
+                      <button
+                        type="button"
+                        onClick={(e) => handleToggleSemesterDone(e, sem, isDone)}
+                        className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-[#090e1a]/60 text-[#F4EDE0]/50 border border-[#F4EDE0]/10 hover:text-[#F4EDE0] hover:border-[#F4EDE0]/30 transition-all cursor-pointer"
+                        title="Upcoming semester — click to mark semester as Done"
+                      >
                         ⏳ UPCOMING
-                      </span>
+                      </button>
                     )}
                   </div>
                 </div>

@@ -131,46 +131,57 @@ export const SubjectCard: React.FC<Props> = ({
   return (
     <div className="glass-card glass-card-hover rounded-3xl border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all p-5 sm:p-6 flex flex-col justify-between group shadow-xl bg-gradient-to-br from-[#14213D]/80 via-[#182747]/65 to-[#14213D]/80 relative">
       <div>
-        {/* Top Header Row: Badges & Action Buttons */}
-        <div className="flex items-start justify-between gap-3 mb-2.5">
-          <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
+        {/* Top Header Row: Metadata Strip & Action Buttons */}
+        <div className="flex items-center justify-between gap-3 mb-2.5">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             {/* Subject Code */}
-            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-xl bg-[#F4EDE0]/15 border border-[#F4EDE0]/25 text-[#F4EDE0] shrink-0 shadow-xs">
+            <span className="text-xs font-mono font-bold text-[#F4EDE0] shrink-0">
               {subject.code}
             </span>
 
-            {/* Credit Badge */}
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-xl border shrink-0 bg-[#F4EDE0]/10 text-[#F4EDE0] border-[#F4EDE0]/20 shadow-xs">
+            <span className="text-[#F4EDE0]/40 text-xs select-none" aria-hidden="true">•</span>
+
+            {/* Credits */}
+            <span className="text-xs font-semibold text-[#F4EDE0]/80 shrink-0">
               {subject.credits} {subject.credits === 1 ? 'Credit' : 'Credits'}
             </span>
 
             {/* Quick 1-Click MSE Scheme Toggle Button */}
             {subject.hasMSE && (
-              <button
-                type="button"
-                onClick={handleToggleMseScale}
-                title={`Click to switch MSE conversion scheme (Current: Max ${currentMseScale}). ${
-                  subject.hasSEE
-                    ? 'Max 30 = 30+30 CIA, Max 20 = 20+40 CIA.'
-                    : 'Max 30 = 30+70 CIA, Max 20 = 20+80 CIA.'
-                }`}
-                className="text-xs font-semibold px-2.5 py-1 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer shrink-0 bg-[#F4EDE0]/12 text-[#F4EDE0] border-[#F4EDE0]/25 hover:bg-[#F4EDE0]/22 hover:border-[#F4EDE0]/40 shadow-xs"
-              >
-                <SlidersHorizontal className="w-3 h-3 text-[#F4EDE0] shrink-0" />
-                <span>MSE: {currentMseScale}M</span>
-              </button>
+              <>
+                <span className="text-[#F4EDE0]/40 text-xs select-none" aria-hidden="true">•</span>
+                <button
+                  type="button"
+                  onClick={handleToggleMseScale}
+                  title={`Click to switch MSE conversion scheme (Current: Max ${currentMseScale}). ${
+                    subject.hasSEE
+                      ? 'Max 30 = 30+30 CIA, Max 20 = 20+40 CIA.'
+                      : 'Max 30 = 30+70 CIA, Max 20 = 20+80 CIA.'
+                  }`}
+                  className="text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shrink-0 text-[#F4EDE0]/85 hover:text-[#F4EDE0] px-1.5 py-0.5 -mx-1.5 rounded-lg hover:bg-[#F4EDE0]/15"
+                >
+                  <SlidersHorizontal className="w-3 h-3 shrink-0" />
+                  <span>MSE: {currentMseScale}M</span>
+                </button>
+              </>
             )}
 
             {!subject.hasSEE && (
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-xl bg-[#F4EDE0]/10 text-[#F4EDE0] border border-[#F4EDE0]/20 shrink-0">
-                100% CIE
-              </span>
+              <>
+                <span className="text-[#F4EDE0]/40 text-xs select-none" aria-hidden="true">•</span>
+                <span className="text-[11px] font-medium text-[#F4EDE0]/70 shrink-0">
+                  100% CIE
+                </span>
+              </>
             )}
 
             {!subject.hasMSE && (
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-xl bg-[#F4EDE0]/10 text-[#F4EDE0] border border-[#F4EDE0]/20 shrink-0">
-                No MSE
-              </span>
+              <>
+                <span className="text-[#F4EDE0]/40 text-xs select-none" aria-hidden="true">•</span>
+                <span className="text-[11px] font-medium text-[#F4EDE0]/70 shrink-0">
+                  No MSE
+                </span>
+              </>
             )}
           </div>
 

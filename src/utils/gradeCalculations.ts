@@ -209,6 +209,7 @@ export function calculateSemesterResult(subjects: Subject[]): SemesterResult {
 }
 
 export function isSemesterComplete(sem: Semester): boolean {
+  if (sem.manuallyUnmarked) return false;
   if (sem.isCompleted) return true;
   // A semester is completed if all subjects with credits > 0 have final marks entered
   const gradedSubjects = sem.subjects.filter((s) => s.credits > 0);
@@ -235,6 +236,7 @@ export function calculateCGPA(
   let completedSemestersCount = 0;
 
   for (const sem of semesters) {
+    if (sem.manuallyUnmarked) continue;
     const isExplicitlyDone = Boolean(sem.isCompleted);
     const isActiveOrFuture = currentSemester !== undefined && sem.semNumber >= currentSemester;
 
