@@ -338,7 +338,7 @@ export const SemesterDetail: React.FC<Props> = ({
             <div className="text-3xl sm:text-4xl font-black font-heading text-[#F4EDE0] my-1.5">
               {semResult.sgpa}
             </div>
-            <span className="text-[11px] text-[#F4EDE0]/65 block font-medium">
+            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
               {semResult.totalGradePoints} Total Credit Points
             </span>
           </div>
@@ -351,7 +351,7 @@ export const SemesterDetail: React.FC<Props> = ({
             <div className="text-3xl sm:text-4xl font-black font-heading text-[#F4EDE0] my-1.5">
               {semResult.percentage}%
             </div>
-            <span className="text-[11px] text-[#F4EDE0]/65 block font-medium">
+            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
               Standard University CBCS
             </span>
           </div>
@@ -364,7 +364,7 @@ export const SemesterDetail: React.FC<Props> = ({
             <div className="text-3xl sm:text-4xl font-black font-heading text-[#F4EDE0] my-1.5">
               {semResult.earnedCredits} <span className="text-base font-normal text-[#F4EDE0]/65">/ {semResult.totalCredits}</span>
             </div>
-            <span className="text-[11px] text-[#F4EDE0]/65 block font-medium">
+            <span className="font-rouge text-base text-[#F4EDE0]/75 block leading-snug">
               {semester.subjects.length} Registered Courses
             </span>
           </div>
@@ -377,7 +377,7 @@ export const SemesterDetail: React.FC<Props> = ({
             <div className="text-lg sm:text-xl xl:text-2xl font-black font-heading text-[#F4EDE0] my-1.5 leading-tight" title={semResult.statusBadge.label}>
               {semResult.statusBadge.label}
             </div>
-            <span className="text-[11px] text-[#F4EDE0]/65 truncate block font-medium">
+            <span className="font-rouge text-base text-[#F4EDE0]/75 truncate block leading-snug">
               {semResult.statusBadge.tagline}
             </span>
           </div>

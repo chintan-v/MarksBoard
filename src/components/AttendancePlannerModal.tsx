@@ -189,8 +189,10 @@ export const AttendancePlannerModal: React.FC<Props> = ({
       ? Math.round(parsedTarget)
       : config.targetPercentage || 75;
 
-  // Subject Conducted Override Accordion State
+  // Subject Conducted Override Accordion State & Draft Values
   const [expandedAdjustSubjectId, setExpandedAdjustSubjectId] = useState<string | null>(null);
+  const [draftConductedOverride, setDraftConductedOverride] = useState<string>('');
+  const [draftTotalPlannedOverride, setDraftTotalPlannedOverride] = useState<string>('');
 
   // New Holiday Form State
   const [newHolidayDate, setNewHolidayDate] = useState('');
@@ -690,10 +692,14 @@ export const AttendancePlannerModal: React.FC<Props> = ({
     });
   };
 
-  // Manual Conducted Override (for cancelled classes / sessions)
-  const handleSetConductedOverride = (analysisId: string, valStr: string) => {
+  // Save Manual Conducted & Planned Overrides (collapses dropdown after saving)
+  const handleSaveSubjectOverrides = (
+    analysisId: string,
+    conductedStr: string,
+    totalPlannedStr: string
+  ) => {
     if (isGuest) {
-      onRequireAuth?.('override conducted classes');
+      onRequireAuth?.('override conducted or planned classes');
       return;
     }
     const targetAnalysis = subjectAnalyses.find((s) => s.id === analysisId);
@@ -707,7 +713,10 @@ export const AttendancePlannerModal: React.FC<Props> = ({
       manualTotalPlannedOverride: null,
     };
 
-    const overrideVal = valStr.trim() === '' ? null : Math.max(0, parseInt(valStr, 10) || 0);
+    const conductedVal =
+      conductedStr.trim() === '' ? null : Math.max(0, parseInt(conductedStr, 10) || 0);
+    const totalPlannedVal =
+      totalPlannedStr.trim() === '' ? null : Math.max(1, parseInt(totalPlannedStr, 10) || 1);
 
     saveConfig({
       ...config,
@@ -715,41 +724,12 @@ export const AttendancePlannerModal: React.FC<Props> = ({
         ...subjectMap,
         [analysisId]: {
           ...currentRecord,
-          manualConductedOverride: overrideVal,
+          manualConductedOverride: conductedVal,
+          manualTotalPlannedOverride: totalPlannedVal,
         },
       },
     });
-  };
-
-  // Manual Total Planned Classes Override
-  const handleSetTotalPlannedOverride = (analysisId: string, valStr: string) => {
-    if (isGuest) {
-      onRequireAuth?.('override total semester classes');
-      return;
-    }
-    const targetAnalysis = subjectAnalyses.find((s) => s.id === analysisId);
-    if (!targetAnalysis) return;
-
-    const subjectMap = config.subjectRecords || {};
-    const currentRecord = subjectMap[analysisId] || {
-      subjectId: targetAnalysis.subjectId,
-      attendedClasses: targetAnalysis.attendedClasses,
-      manualConductedOverride: null,
-      manualTotalPlannedOverride: null,
-    };
-
-    const overrideVal = valStr.trim() === '' ? null : Math.max(1, parseInt(valStr, 10) || 1);
-
-    saveConfig({
-      ...config,
-      subjectRecords: {
-        ...subjectMap,
-        [analysisId]: {
-          ...currentRecord,
-          manualTotalPlannedOverride: overrideVal,
-        },
-      },
-    });
+    setExpandedAdjustSubjectId(null);
   };
 
   // Calculations for all subjects (Theory and Practicals counted as different subjects in attendance!)
@@ -802,38 +782,13 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                     Sem {safeSemester.semNumber}
                   </span>
                 </div>
-                <p className="text-xs text-[#F4EDE0]/65 mt-0.5 truncate">
+                <p className="font-rouge text-base text-[#F4EDE0]/75 mt-0.5 truncate leading-tight">
                   Upload Calendar & Timetable together to calculate safe leaves and track class cancellations.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* AI Scanner Button in Header (enabled only after BOTH Calendar & Timetable are uploaded) */}
-              <button
-                type="button"
-                onClick={handleTriggerAiScan}
-                disabled={isAiScanning || !hasBothDocs}
-                className="px-3.5 py-1.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs shadow-md shadow-[#14213D]/40 transition-all flex items-center gap-1.5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
-                title={
-                  hasBothDocs
-                    ? 'Let Gemini AI scan both your Academic Calendar & Weekly Timetable'
-                    : 'Upload both Academic Calendar and Weekly Timetable first to enable AI Scan'
-                }
-              >
-                {isAiScanning ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>AI Scanning...</span>
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="w-3.5 h-3.5 text-[#14213D]" />
-                    <span>Scan with AI</span>
-                  </>
-                )}
-              </button>
-
               {/* Gemini Key Settings */}
               {!sharedProxyActive && (
                 <button
@@ -986,24 +941,14 @@ export const AttendancePlannerModal: React.FC<Props> = ({
           {/* Global Summary Stats Bar */}
           <div className="px-6 py-3 bg-[#14213D]/50 border-b border-[#F4EDE0]/10 grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
             <div className="flex items-center gap-2.5">
-              <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${
-                  overallPercentage >= effectiveTarget
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                }`}
-              >
+              <div className="w-8 h-8 rounded-xl bg-[#F4EDE0]/10 text-[#F4EDE0] border border-[#F4EDE0]/20 flex items-center justify-center font-bold text-xs">
                 %
               </div>
               <div>
                 <span className="text-[10px] text-[#F4EDE0]/60 uppercase font-semibold block">
                   Semester Attendance
                 </span>
-                <span
-                  className={`text-base font-extrabold font-heading ${
-                    overallPercentage >= effectiveTarget ? 'text-[#F4EDE0]' : 'text-rose-300'
-                  }`}
-                >
+                <span className="text-base font-extrabold font-heading text-[#F4EDE0]">
                   {overallPercentage}%
                 </span>
               </div>
@@ -1038,26 +983,14 @@ export const AttendancePlannerModal: React.FC<Props> = ({
             </div>
 
             <div className="flex items-center gap-2.5">
-              <div
-                className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs ${
-                  shortageSubjectsCount === 0
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                }`}
-              >
+              <div className="w-8 h-8 rounded-xl bg-[#F4EDE0]/10 text-[#F4EDE0] border border-[#F4EDE0]/20 flex items-center justify-center font-bold text-xs">
                 <ShieldAlert className="w-4 h-4" />
               </div>
               <div>
                 <span className="text-[10px] text-[#F4EDE0]/60 uppercase font-semibold block">
                   Shortage Alerts
                 </span>
-                <span
-                  className={`text-base font-extrabold font-heading ${
-                    shortageSubjectsCount === 0
-                      ? 'text-[#F4EDE0]'
-                      : 'text-rose-300'
-                  }`}
-                >
+                <span className="text-base font-extrabold font-heading text-[#F4EDE0]">
                   {shortageSubjectsCount === 0
                     ? 'All Safe'
                     : `${shortageSubjectsCount} Subjects Under ${effectiveTarget}%`}
@@ -1066,7 +999,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Tab Navigation + Single Editable Target % Slot */}
+          {/* Tab Navigation + Single Editable Target Slot */}
           <div className="px-6 pt-3 border-b border-[#F4EDE0]/10 flex flex-wrap items-center justify-between gap-3 bg-[#090e1a]/80 shrink-0">
             <div className="flex items-center gap-2">
               <button
@@ -1093,25 +1026,16 @@ export const AttendancePlannerModal: React.FC<Props> = ({
               >
                 <UploadCloud className="w-4 h-4" />
                 <span>Documents & Schedule</span>
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full border ${
-                    hasBothDocs
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                      : 'bg-[#F4EDE0]/10 text-[#F4EDE0]/70 border-[#F4EDE0]/20'
-                  }`}
-                >
-                  {(hasCalendarDoc ? 1 : 0) + (hasTimetableDoc ? 1 : 0)}/2
-                </span>
               </button>
             </div>
 
-            {/* Single Editable Target % Slot (Default 75%) */}
+            {/* Single Editable Target Slot (Default 75%) */}
             <div className="flex items-center gap-2 pb-2 shrink-0">
               <label
                 htmlFor="attendance-target-input"
                 className="text-xs text-[#F4EDE0]/75 font-semibold whitespace-nowrap"
               >
-                Target %:
+                Target
               </label>
               <div className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#090e1a]/80 border border-[#F4EDE0]/20 focus-within:border-[#F4EDE0]/50 transition-colors">
                 <input
@@ -1179,35 +1103,37 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                           <h4 className="text-sm sm:text-base font-bold text-[#F4EDE0] leading-snug">
                             {analysis.subjectName}
                           </h4>
-                          <p className="text-[11px] text-[#F4EDE0]/65 mt-0.5">
-                            Scheduled: <strong className="text-[#F4EDE0]">{analysis.totalScheduledClasses}</strong> • Conducted so far:{' '}
-                            <strong className="text-[#F4EDE0]">{analysis.conductedClasses}</strong>
+                          <p className="font-rouge text-[15px] text-[#F4EDE0]/75 mt-0.5 leading-tight">
+                            Scheduled: {analysis.totalScheduledClasses} • Conducted so far:{' '}
+                            {analysis.conductedClasses}
                             {analysis.cancelledClasses > 0 && (
-                              <span className="text-[#F4EDE0]/85 font-semibold ml-1">
+                              <span className="text-[#F4EDE0]/90 ml-1">
                                 ({analysis.cancelledClasses} cancelled)
                               </span>
                             )}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-1.5 flex-wrap sm:justify-end shrink-0">
-                          <span className="font-mono font-bold px-2 py-0.5 rounded-lg bg-[#F4EDE0]/12 text-[#F4EDE0] border border-[#F4EDE0]/20 text-[11px]">
+                        <div className="flex items-center gap-2 flex-wrap sm:justify-end shrink-0 text-xs">
+                          <span className="font-mono font-bold text-[#F4EDE0]">
                             {analysis.subjectCode}
                           </span>
-                          <span className="text-[11px] font-bold px-2 py-0.5 rounded-full border bg-[#14213D]/70 border-[#F4EDE0]/20 text-[#F4EDE0] flex items-center gap-1">
+                          <span className="text-[#F4EDE0]/40 select-none" aria-hidden="true">•</span>
+                          <span className="font-semibold text-[#F4EDE0]/85 flex items-center gap-1">
                             {isLab ? (
                               <>
-                                <FlaskConical className="w-3 h-3" />
+                                <FlaskConical className="w-3.5 h-3.5" />
                                 <span>Practical / Lab</span>
                               </>
                             ) : (
                               <>
-                                <BookOpen className="w-3 h-3" />
+                                <BookOpen className="w-3.5 h-3.5" />
                                 <span>Theory</span>
                               </>
                             )}
                           </span>
-                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-[#090e1a]/70 text-[#F4EDE0]/75 border border-[#F4EDE0]/15">
+                          <span className="text-[#F4EDE0]/40 select-none" aria-hidden="true">•</span>
+                          <span className="font-semibold text-[#F4EDE0]/75">
                             {analysis.credits} {analysis.credits === 1 ? 'Credit' : 'Credits'}
                           </span>
                         </div>
@@ -1238,7 +1164,7 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                           </div>
 
                           <div className="flex flex-col items-end gap-1 shrink-0">
-                            <span className="text-[10px] text-[#F4EDE0]/60 font-semibold">
+                            <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/75">
                               {isLab ? 'Labs Present' : 'Classes Present'}
                             </span>
                             <div className="flex items-center gap-1.5">
@@ -1286,59 +1212,32 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                             <span className="text-[10px] uppercase font-bold text-[#F4EDE0]/60 tracking-wider">
                               Leave Allowance ({effectiveTarget}% Target)
                             </span>
-                            <span className="text-[10px] font-mono text-[#F4EDE0]/55">
+                            <span className="font-rouge text-[15px] leading-none text-[#F4EDE0]/70">
                               Total: {analysis.totalClassesInSemester} {isLab ? 'labs' : 'classes'}
                             </span>
                           </div>
 
                           {!analysis.isShortage ? (
-                            <div className="mt-1 space-y-1">
-                              <div className="flex items-baseline gap-2">
-                                <span className="text-lg sm:text-xl font-extrabold text-[#F4EDE0] font-heading">
-                                  {analysis.canBunkMore} More{' '}
-                                  {isLab
-                                    ? analysis.canBunkMore === 1
-                                      ? 'Lab'
-                                      : 'Labs'
-                                    : analysis.canBunkMore === 1
-                                    ? 'Leave'
-                                    : 'Leaves'}
-                                </span>
-                                <span className="text-xs text-[#F4EDE0]/70 font-medium">Safe</span>
-                              </div>
-                              <p className="text-[11px] text-[#F4EDE0]/70 leading-snug">
-                                Safe to take <strong className="text-[#F4EDE0]">{analysis.canBunkMore}</strong>{' '}
-                                more {isLab ? 'lab' : 'class'} {analysis.canBunkMore === 1 ? 'leave' : 'leaves'} across the semester and finish ≥ {effectiveTarget}%.
-                                {analysis.immediateBunkSafe > 0 && (
-                                  <span className="block text-[10px] text-[#F4EDE0]/85 font-medium mt-0.5">
-                                    ⚡ Can skip next {analysis.immediateBunkSafe} {isLab ? 'labs' : 'classes'} today without dropping below {effectiveTarget}%.
-                                  </span>
-                                )}
-                              </p>
+                            <div className="mt-1.5 flex items-baseline gap-2">
+                              <span className="text-lg sm:text-xl font-extrabold text-[#F4EDE0] font-heading">
+                                {analysis.canBunkMore} More{' '}
+                                {isLab
+                                  ? analysis.canBunkMore === 1
+                                    ? 'Lab'
+                                    : 'Labs'
+                                  : analysis.canBunkMore === 1
+                                  ? 'Leave'
+                                  : 'Leaves'}
+                              </span>
+                              <span className="text-xs text-[#F4EDE0]/70 font-medium">Safe</span>
                             </div>
                           ) : (
-                            <div className="mt-1 space-y-1">
-                              <div className="flex items-center gap-1.5 text-rose-400 font-bold text-sm">
-                                <AlertTriangle className="w-4 h-4 shrink-0" />
-                                <span>
-                                  Shortage: Attend Next {analysis.consecutiveClassesNeeded}{' '}
-                                  {isLab ? 'Labs' : 'Classes'}!
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-rose-200/90 leading-snug">
-                                Attend the next{' '}
-                                <strong className="font-bold">
-                                  {analysis.consecutiveClassesNeeded} consecutive{' '}
-                                  {isLab
-                                    ? analysis.consecutiveClassesNeeded === 1
-                                      ? 'lab session'
-                                      : 'lab sessions'
-                                    : analysis.consecutiveClassesNeeded === 1
-                                    ? 'class'
-                                    : 'classes'}
-                                </strong>{' '}
-                                without missing any to restore {effectiveTarget}%.
-                              </p>
+                            <div className="mt-1.5 flex items-center gap-1.5 text-rose-400 font-bold text-sm">
+                              <AlertTriangle className="w-4 h-4 shrink-0" />
+                              <span>
+                                Shortage: Attend Next {analysis.consecutiveClassesNeeded}{' '}
+                                {isLab ? 'Labs' : 'Classes'}!
+                              </span>
                             </div>
                           )}
                         </div>
@@ -1348,9 +1247,25 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                       <div className="pt-2.5 border-t border-[#F4EDE0]/10">
                         <button
                           type="button"
-                          onClick={() =>
-                            setExpandedAdjustSubjectId(isAdjustOpen ? null : analysis.id)
-                          }
+                          onClick={() => {
+                            if (isAdjustOpen) {
+                              setExpandedAdjustSubjectId(null);
+                            } else {
+                              setDraftConductedOverride(
+                                rec?.manualConductedOverride !== null &&
+                                  rec?.manualConductedOverride !== undefined
+                                  ? String(rec.manualConductedOverride)
+                                  : ''
+                              );
+                              setDraftTotalPlannedOverride(
+                                rec?.manualTotalPlannedOverride !== null &&
+                                  rec?.manualTotalPlannedOverride !== undefined
+                                  ? String(rec.manualTotalPlannedOverride)
+                                  : ''
+                              );
+                              setExpandedAdjustSubjectId(analysis.id);
+                            }
+                          }}
                           className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#090e1a]/50 hover:bg-[#090e1a]/80 border border-[#F4EDE0]/10 text-xs text-[#F4EDE0]/80 hover:text-[#F4EDE0] font-medium transition-colors cursor-pointer"
                         >
                           <span>
@@ -1391,21 +1306,14 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                                     type="number"
                                     min={0}
                                     placeholder={`Default: ${analysis.scheduledTillToday}`}
-                                    value={
-                                      rec?.manualConductedOverride !== null &&
-                                      rec?.manualConductedOverride !== undefined
-                                        ? rec.manualConductedOverride
-                                        : ''
-                                    }
-                                    onChange={(e) =>
-                                      handleSetConductedOverride(analysis.id, e.target.value)
-                                    }
+                                    value={draftConductedOverride}
+                                    onChange={(e) => setDraftConductedOverride(e.target.value)}
                                     className="w-full px-3 py-1.5 rounded-lg bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] font-mono focus:outline-none focus:border-[#F4EDE0]"
                                   />
-                                  {hasConductedOverride && (
+                                  {(draftConductedOverride.trim() !== '' || hasConductedOverride) && (
                                     <button
                                       type="button"
-                                      onClick={() => handleSetConductedOverride(analysis.id, '')}
+                                      onClick={() => setDraftConductedOverride('')}
                                       className="px-2 py-1.5 rounded-lg bg-[#14213D] hover:bg-[#14213D]/80 text-[#F4EDE0]/70 hover:text-[#F4EDE0] text-[10px] cursor-pointer"
                                       title="Reset to timetable scheduled"
                                     >
@@ -1423,13 +1331,35 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                                   type="number"
                                   min={1}
                                   placeholder={`Auto: ${analysis.totalClassesInSemester}`}
-                                  value={rec?.manualTotalPlannedOverride ?? ''}
-                                  onChange={(e) =>
-                                    handleSetTotalPlannedOverride(analysis.id, e.target.value)
-                                  }
+                                  value={draftTotalPlannedOverride}
+                                  onChange={(e) => setDraftTotalPlannedOverride(e.target.value)}
                                   className="w-full px-3 py-1.5 rounded-lg bg-[#090e1a] border border-[#F4EDE0]/15 text-[#F4EDE0] font-mono focus:outline-none focus:border-[#F4EDE0]"
                                 />
                               </div>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#F4EDE0]/10">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedAdjustSubjectId(null)}
+                                className="px-3 py-1.5 rounded-lg text-[#F4EDE0]/70 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10 text-xs transition-colors cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleSaveSubjectOverrides(
+                                    analysis.id,
+                                    draftConductedOverride,
+                                    draftTotalPlannedOverride
+                                  )
+                                }
+                                className="px-4 py-1.5 rounded-lg bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Save</span>
+                              </button>
                             </div>
                           </div>
                         )}
@@ -1458,17 +1388,6 @@ export const AttendancePlannerModal: React.FC<Props> = ({
                       <h4 className="text-sm sm:text-base font-bold font-heading text-[#F4EDE0]">
                         Upload Academic Calendar & Weekly Timetable
                       </h4>
-                      <span
-                        className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
-                          hasBothDocs
-                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                            : 'bg-[#F4EDE0]/10 text-[#F4EDE0]/75 border-[#F4EDE0]/20'
-                        }`}
-                      >
-                        {hasBothDocs
-                          ? '2 / 2 Ready for AI'
-                          : `${(hasCalendarDoc ? 1 : 0) + (hasTimetableDoc ? 1 : 0)} / 2 Uploaded`}
-                      </span>
                     </div>
                     <p className="text-xs text-[#F4EDE0]/70 mt-0.5">
                       {hasBothDocs
@@ -2042,32 +1961,34 @@ export const AttendancePlannerModal: React.FC<Props> = ({
             </div>
           )}
 
-          {/* Footer */}
-          <div className="px-6 py-4 border-t border-[#F4EDE0]/10 flex items-center justify-between bg-[#090e1a] shrink-0">
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-[#F4EDE0]/60 hidden sm:inline">
-                All timetable and attendance data auto-saved to your student profile!
-              </span>
-              {!sharedProxyActive && (
-                <button
-                  type="button"
-                  onClick={() => setIsApiKeyModalOpen(true)}
-                  className="text-xs text-[#F4EDE0]/80 hover:text-[#F4EDE0] flex items-center gap-1 font-medium cursor-pointer"
-                >
-                  <Key className="w-3.5 h-3.5" />
-                  <span>{hasKey ? 'Gemini AI Configured' : 'Set Gemini AI Key'}</span>
-                </button>
-              )}
-            </div>
+          {/* Footer (Only for Documents & Schedule) */}
+          {activeTab === 'setup' && (
+            <div className="px-6 py-4 border-t border-[#F4EDE0]/10 flex items-center justify-between bg-[#090e1a] shrink-0">
+              <div className="flex items-center gap-3">
+                <span className="font-rouge text-base text-[#F4EDE0]/70 hidden sm:inline leading-none">
+                  All timetable and attendance data auto-saved to your student profile!
+                </span>
+                {!sharedProxyActive && (
+                  <button
+                    type="button"
+                    onClick={() => setIsApiKeyModalOpen(true)}
+                    className="text-xs text-[#F4EDE0]/80 hover:text-[#F4EDE0] flex items-center gap-1 font-medium cursor-pointer"
+                  >
+                    <Key className="w-3.5 h-3.5" />
+                    <span>{hasKey ? 'Gemini AI Configured' : 'Set Gemini AI Key'}</span>
+                  </button>
+                )}
+              </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-6 py-2.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs transition-all shadow-lg shadow-[#14213D]/50 ml-auto cursor-pointer"
-            >
-              Done & Save
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-6 py-2.5 rounded-xl bg-[#F4EDE0] hover:bg-white text-[#14213D] font-bold text-xs transition-all shadow-lg shadow-[#14213D]/50 ml-auto cursor-pointer"
+              >
+                Done & Save
+              </button>
+            </div>
+          )}
         </AttendanceErrorBoundary>
 
         {/* Gemini API Key Dialog Modal */}

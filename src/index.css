@@ -41,6 +41,11 @@
     font-family: 'Exo 2', 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
     font-style: italic;
   }
+  .font-rouge {
+    font-family: 'Rouge Script', 'Plus Jakarta Sans', cursive;
+    font-weight: 400 !important;
+    letter-spacing: 0.02em;
+  }
   ::selection {
     background-color: #F4EDE0;
     color: #14213D;
@@ -422,6 +427,9 @@
 [data-theme="light"] .border-\[\#F4EDE0\]\/20,
 [data-theme="light"] .border-\[\#F4EDE0\]\/16,
 [data-theme="light"] .border-\[\#F4EDE0\]\/15,
+[data-theme="light"] .lg\:border-\[\#F4EDE0\]\/15,
+[data-theme="light"] .md\:border-\[\#F4EDE0\]\/15,
+[data-theme="light"] .sm\:border-\[\#F4EDE0\]\/15,
 [data-theme="light"] .border-\[\#F4EDE0\]\/14,
 [data-theme="light"] .border-\[\#F4EDE0\]\/12,
 [data-theme="light"] .border-\[\#F4EDE0\]\/10 {

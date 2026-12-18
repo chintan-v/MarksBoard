@@ -75,7 +75,7 @@ export const Navbar: React.FC<Props> = ({
                   ENGG
                 </span>
               </div>
-              <div className="text-[11px] text-[#F4EDE0]/65 truncate max-w-[180px] sm:max-w-none font-medium">
+              <div className="font-rouge text-[15px] leading-tight text-[#F4EDE0]/75 truncate max-w-[200px] sm:max-w-none">
                 {profile.college}
               </div>
             </div>
