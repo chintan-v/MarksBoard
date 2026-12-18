@@ -554,13 +554,11 @@
   color: #4338ca !important;
 }
 
-/* Semester Spotlight Switcher Dock */
+/* Semester Spotlight Switcher (Boxless — beam drops directly from below Header) */
 .sem-spotlight-dock {
-  background: rgba(9, 14, 26, 0.88);
-  border: 1px solid rgba(244, 237, 224, 0.14);
-  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(244, 237, 224, 0.08);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .sem-spotlight-tracker {
@@ -573,11 +571,11 @@
   top: 0;
   left: 50%;
   transform: translateX(-50%);
-  width: 56%;
+  width: 62%;
   height: 3px;
   border-radius: 0 0 4px 4px;
   background: #F4EDE0;
-  box-shadow: 0 0 10px 1px rgba(244, 237, 224, 0.9), 0 2px 14px 2px rgba(244, 237, 224, 0.45);
+  box-shadow: 0 0 12px 1px rgba(244, 237, 224, 0.92), 0 3px 16px 2px rgba(244, 237, 224, 0.45);
 }
 
 .sem-spotlight-cone {
@@ -585,32 +583,26 @@
   top: 2px;
   left: 50%;
   transform: translateX(-50%);
-  width: 96%;
+  width: 100%;
   height: calc(100% - 2px);
-  clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+  clip-path: polygon(19% 0%, 81% 0%, 100% 100%, 0% 100%);
   background: linear-gradient(
     180deg,
-    rgba(244, 237, 224, 0.30) 0%,
-    rgba(244, 237, 224, 0.12) 48%,
+    rgba(244, 237, 224, 0.28) 0%,
+    rgba(244, 237, 224, 0.11) 52%,
     rgba(244, 237, 224, 0) 100%
   );
 }
 
 .sem-spotlight-btn {
-  color: rgba(244, 237, 224, 0.48);
+  color: rgba(244, 237, 224, 0.5);
   font-weight: 600;
 }
 
 .sem-spotlight-btn-lit {
   color: #FFFFFF;
   font-weight: 700;
-  text-shadow: 0 0 12px rgba(244, 237, 224, 0.75);
-}
-
-[data-theme="light"] .sem-spotlight-dock {
-  background: linear-gradient(135deg, rgba(255, 253, 249, 0.86) 0%, rgba(236, 223, 206, 0.72) 100%);
-  border: 1px solid rgba(185, 163, 139, 0.55);
-  box-shadow: 0 10px 26px -8px rgba(44, 31, 51, 0.18), inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
+  text-shadow: 0 0 12px rgba(244, 237, 224, 0.78);
 }
 
 [data-theme="light"] .sem-spotlight-bar {
@@ -622,13 +614,13 @@
   background: linear-gradient(
     180deg,
     rgba(44, 31, 51, 0.24) 0%,
-    rgba(44, 31, 51, 0.09) 52%,
+    rgba(44, 31, 51, 0.09) 54%,
     rgba(44, 31, 51, 0) 100%
   );
 }
 
 [data-theme="light"] .sem-spotlight-btn {
-  color: rgba(44, 31, 51, 0.45);
+  color: rgba(44, 31, 51, 0.48);
 }
 
 [data-theme="light"] .sem-spotlight-btn-lit {
@@ -637,13 +629,13 @@
   text-shadow: 0 0 10px rgba(44, 31, 51, 0.22);
 }
 
-/* Tactile Squircle Theme Switch (Dot-Matrix Sun <-> Moon with Top Rim Glow) */
+/* Tactile Squircle Theme Switch (Curved Rectangle Track + Dot-Matrix Sun <-> Moon) */
 .theme-switch-track {
   position: relative;
   width: 66px;
   height: 34px;
   padding: 3px;
-  border-radius: 9999px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -769,145 +761,6 @@
 
 .theme-switch-matrix.is-light .theme-switch-dot {
   fill: #2C1F33;
-}
-
-/* Tactile Single-Slot Squircle Buttons (Cloud Sync & Unified Emoji Avatar) */
-.tactile-square-track {
-  position: relative;
-  width: 34px;
-  height: 34px;
-  padding: 3px;
-  border-radius: 11px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: background 320ms ease, border-color 320ms ease, box-shadow 320ms ease;
-}
-
-.tactile-square-track:active .tactile-square-thumb {
-  scale: 0.92;
-}
-
-.tactile-square-track.is-dark {
-  background: linear-gradient(180deg, #090e1a 0%, #101b31 100%);
-  border: 1px solid rgba(244, 237, 224, 0.16);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7), 0 1px 1px rgba(244, 237, 224, 0.08);
-}
-
-.tactile-square-track.is-dark:hover {
-  border-color: rgba(244, 237, 224, 0.34);
-}
-
-.tactile-square-track.is-light {
-  background: linear-gradient(180deg, #ddd3c5 0%, #ede4d8 100%);
-  border: 1px solid rgba(185, 163, 139, 0.65);
-  box-shadow: inset 0 2px 4px rgba(44, 31, 51, 0.18), inset 0 -1px 1px rgba(255, 255, 255, 0.75);
-}
-
-.tactile-square-track.is-light:hover {
-  border-color: rgba(44, 31, 51, 0.4);
-}
-
-.tactile-square-thumb {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 320ms ease, box-shadow 320ms ease, scale 160ms ease;
-}
-
-.tactile-square-thumb.is-dark {
-  background: linear-gradient(180deg, #21345c 0%, #14213D 100%);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(244, 237, 224, 0.25);
-}
-
-.tactile-square-thumb.is-light {
-  background: linear-gradient(180deg, #ffffff 0%, #f1ebe3 100%);
-  box-shadow: 0 3px 8px rgba(44, 31, 51, 0.24), 0 1px 2px rgba(44, 31, 51, 0.16);
-}
-
-/* Curved top rim highlight & soft glow for squircle buttons */
-.tactile-square-thumb.is-dark .theme-switch-rim {
-  background: linear-gradient(180deg, rgba(244, 237, 224, 0.6) 0%, rgba(244, 237, 224, 0) 58%);
-}
-
-.tactile-square-thumb.is-light .theme-switch-rim {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(185, 163, 139, 0) 60%);
-}
-
-.tactile-square-thumb.is-synced .theme-switch-rim {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 30%, rgba(16, 185, 129, 0) 64%);
-}
-
-.tactile-square-thumb.is-caution .theme-switch-rim {
-  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 30%, rgba(245, 158, 11, 0) 64%);
-}
-
-.tactile-square-thumb.is-synced .theme-switch-corona {
-  background: radial-gradient(ellipse at 50% 0%, rgba(52, 211, 153, 0.72), transparent 72%);
-  filter: blur(2px);
-  opacity: 0.9;
-}
-
-.tactile-square-thumb.is-caution .theme-switch-corona {
-  background: radial-gradient(ellipse at 50% 0%, rgba(251, 191, 36, 0.8), transparent 72%);
-  filter: blur(2px);
-  opacity: 0.95;
-}
-
-.tactile-square-thumb.is-avatar.is-light .theme-switch-corona {
-  background: radial-gradient(ellipse at 50% 0%, rgba(44, 31, 51, 0.16), transparent 72%);
-  opacity: 0.6;
-}
-
-.tactile-square-thumb.is-avatar.is-dark .theme-switch-corona {
-  background: radial-gradient(ellipse at 50% 0%, rgba(244, 237, 224, 0.35), transparent 72%);
-  opacity: 0.45;
-}
-
-.cloud-sync-svg {
-  width: 18px;
-  height: 18px;
-  overflow: visible;
-}
-
-.tactile-square-thumb.is-dark .cloud-sync-glyph {
-  stroke: #ffffff !important;
-}
-
-.tactile-square-thumb.is-light .cloud-sync-glyph {
-  stroke: #2C1F33 !important;
-}
-
-.tactile-square-thumb.is-dark .cloud-sync-status.is-synced {
-  stroke: #4ade80 !important;
-}
-
-.tactile-square-thumb.is-light .cloud-sync-status.is-synced {
-  stroke: #0b7340 !important;
-}
-
-.tactile-square-thumb.is-dark .cloud-sync-status.is-caution {
-  stroke: #fbbf24 !important;
-}
-
-.tactile-square-thumb.is-light .cloud-sync-status.is-caution {
-  stroke: #b45309 !important;
-}
-
-.tactile-square-thumb.is-dark .cloud-caution-dot {
-  fill: #fbbf24;
-  stroke: none !important;
-}
-
-.tactile-square-thumb.is-light .cloud-caution-dot {
-  fill: #b45309;
-  stroke: none !important;
 }
 [data-theme="light"] .text-slate-300 {
   color: #2C1F33 !important;

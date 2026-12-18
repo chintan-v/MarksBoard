@@ -1,9 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Award,
-  Layers,
-  FileText,
-  Calendar,
   ArrowLeftRight,
   UserCog,
 } from 'lucide-react';
@@ -13,13 +10,10 @@ import { CloudSyncButton } from './CloudSyncButton';
 
 interface Props {
   profile: StudentProfile;
-  isOverviewActive: boolean;
   onSelectOverview: () => void;
   onOpenProfile: () => void;
   onOpenAuth: () => void;
   onOpenGradingScale: () => void;
-  onOpenGradeCard: () => void;
-  onOpenAttendance?: () => void;
   syncStatus?: 'synced' | 'syncing' | 'offline' | 'guest';
   onManualSync?: () => void;
   theme?: 'dark' | 'light';
@@ -28,13 +22,10 @@ interface Props {
 
 export const Navbar: React.FC<Props> = ({
   profile,
-  isOverviewActive,
   onSelectOverview,
   onOpenProfile,
   onOpenAuth,
   onOpenGradingScale,
-  onOpenGradeCard,
-  onOpenAttendance,
   syncStatus = 'synced',
   onManualSync,
   theme = 'dark',
@@ -91,60 +82,22 @@ export const Navbar: React.FC<Props> = ({
           </button>
         </div>
 
-        {/* Right: Navigation, Tools & Profile Action */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          {/* Overview */}
-          <button
-            type="button"
-            onClick={onSelectOverview}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs transition-all cursor-pointer shrink-0 ${
-              isOverviewActive
-                ? 'bg-[#F4EDE0] text-[#14213D] font-bold border border-[#F4EDE0] shadow-md shadow-black/30'
-                : 'font-medium bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 text-[#F4EDE0] border border-[#F4EDE0]/15 backdrop-blur-sm shadow-xs'
-            }`}
-            title="Semester Overview Dashboard"
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Overview</span>
-          </button>
-
-          {/* Grading Scale */}
+        {/* Right: Grading Scale Icon, Cloud Sync, Theme Toggle & Avatar */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Grading Scale (Icon Only) */}
           <button
             type="button"
             onClick={onOpenGradingScale}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 text-[#F4EDE0] transition-all border border-[#F4EDE0]/15 cursor-pointer backdrop-blur-sm shadow-xs"
+            className="p-2 rounded-xl text-[#F4EDE0]/85 hover:text-[#F4EDE0] hover:bg-[#F4EDE0]/10 transition-all cursor-pointer shrink-0 flex items-center justify-center"
             title="View DSU 10-Point CBCS Grading Scale"
+            aria-label="View DSU 10-Point CBCS Grading Scale"
           >
-            <Award className="w-3.5 h-3.5 text-[#F4EDE0]" />
-            <span className="hidden sm:inline">Grading Scale</span>
+            <Award className="w-5 h-5" />
           </button>
 
-          {/* Transcript / Grade Card */}
-          <button
-            type="button"
-            onClick={onOpenGradeCard}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#F4EDE0]/8 hover:bg-[#F4EDE0]/16 text-[#F4EDE0] transition-all border border-[#F4EDE0]/15 cursor-pointer backdrop-blur-sm shadow-xs"
-            title="Print Official Grade Card & Summary"
-          >
-            <FileText className="w-3.5 h-3.5 text-[#F4EDE0]" />
-            <span className="hidden sm:inline">Grade Sheet</span>
-          </button>
-
-          {/* Attendance & Leave Forecaster */}
-          <button
-            type="button"
-            onClick={onOpenAttendance}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-[#F4EDE0]/16 hover:bg-[#F4EDE0]/26 text-[#F4EDE0] transition-all border border-[#F4EDE0]/30 cursor-pointer shadow-sm shadow-black/20"
-            title="Attendance, Weekly Timetable & Leave Forecaster"
-          >
-            <Calendar className="w-3.5 h-3.5 text-[#F4EDE0]" />
-            <span className="hidden sm:inline">Attendance</span>
-          </button>
-
-          {/* Cloud Database Sync Status (Tactile Icon Symbol) */}
+          {/* Cloud Database Sync Status (Icon Only, No Box) */}
           <CloudSyncButton
             syncStatus={syncStatus}
-            theme={theme}
             onManualSync={onManualSync}
             onOpenAuth={onOpenAuth}
           />
@@ -152,7 +105,7 @@ export const Navbar: React.FC<Props> = ({
           {/* Theme Switcher: Tactile Animated Dark <-> Light Toggle */}
           <ThemeToggle theme={theme} onToggle={() => onToggleTheme?.()} />
 
-          {/* Unified Engineering Profile & Switch Account Emoji Avatar Button */}
+          {/* Unified Engineering Profile & Switch Account Emoji Avatar (No Box/Placeholder) */}
           <div className="relative shrink-0" ref={accountMenuRef}>
             <button
               type="button"
@@ -160,23 +113,19 @@ export const Navbar: React.FC<Props> = ({
               aria-expanded={isAccountMenuOpen}
               aria-haspopup="menu"
               title="Engineer Profile & Switch Account"
-              className={`tactile-square-track ${theme === 'light' ? 'is-light' : 'is-dark'} is-avatar`}
+              className="p-1 rounded-xl hover:scale-110 active:scale-95 transition-transform cursor-pointer flex items-center justify-center"
             >
-              <span className={`tactile-square-thumb ${theme === 'light' ? 'is-light' : 'is-dark'} is-avatar`}>
-                <span className="theme-switch-rim" aria-hidden="true" />
-                <span className="theme-switch-corona" aria-hidden="true" />
-                {profile.avatar.startsWith('http') ? (
-                  <img
-                    src={profile.avatar}
-                    alt="Profile"
-                    className="w-5 h-5 rounded-[6px] object-cover shrink-0 relative z-10"
-                  />
-                ) : (
-                  <span className="text-[15px] leading-none select-none relative z-10">
-                    {profile.avatar || '👨‍💻'}
-                  </span>
-                )}
-              </span>
+              {profile.avatar.startsWith('http') ? (
+                <img
+                  src={profile.avatar}
+                  alt="Profile"
+                  className="w-7 h-7 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <span className="text-2xl leading-none select-none">
+                  {profile.avatar || '👨‍💻'}
+                </span>
+              )}
             </button>
 
             {isAccountMenuOpen && (

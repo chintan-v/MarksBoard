@@ -266,7 +266,6 @@ export function App() {
       {/* Top Navbar */}
       <Navbar
         profile={profile}
-        isOverviewActive={viewMode === 'overview'}
         onSelectOverview={handleSelectOverview}
         onOpenProfile={() => setIsProfileModalOpen(true)}
         onOpenAuth={() => {
@@ -274,8 +273,6 @@ export function App() {
           setIsAuthModalOpen(true);
         }}
         onOpenGradingScale={() => setIsGradingScaleOpen(true)}
-        onOpenGradeCard={() => setIsGradeCardOpen(true)}
-        onOpenAttendance={() => setIsAttendanceModalOpen(true)}
         syncStatus={syncStatus}
         onManualSync={handleManualSync}
         theme={theme}
@@ -299,6 +296,7 @@ export function App() {
             onUpdateSemester={handleUpdateSemester}
             onBackToOverview={handleSelectOverview}
             onSelectSemester={handleSelectSemester}
+            onOpenGradeCard={() => setIsGradeCardOpen(true)}
             allSemesters={profile.semesters}
             onRequireAuth={handleRequireAuth}
           />

@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Circle,
   Calendar,
+  FileText,
   ChevronDown,
   PenLine,
 } from 'lucide-react';
@@ -29,6 +30,7 @@ interface Props {
   onUpdateSemester: (updated: Semester) => void;
   onBackToOverview: () => void;
   onSelectSemester: (semNum: number) => void;
+  onOpenGradeCard: () => void;
   allSemesters: Semester[];
   onRequireAuth?: (reason: string) => void;
 }
@@ -39,6 +41,7 @@ export const SemesterDetail: React.FC<Props> = ({
   onUpdateSemester,
   onBackToOverview,
   onSelectSemester,
+  onOpenGradeCard,
   allSemesters,
   onRequireAuth,
 }) => {
@@ -185,17 +188,17 @@ export const SemesterDetail: React.FC<Props> = ({
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      {/* Top Navigation & Semester Tabs */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Top Navigation & Borderless Spotlight Semester Strip (flush below Header) */}
+      <div className="-mt-6 flex flex-col-reverse md:flex-row md:items-stretch justify-between gap-3 md:gap-6">
         <button
           onClick={onBackToOverview}
-          className="inline-flex items-center gap-2 text-sm text-[#F4EDE0]/70 hover:text-[#F4EDE0] transition-colors group cursor-pointer"
+          className="inline-flex items-center gap-2.5 pb-1 md:pt-5 md:pb-2 text-base sm:text-lg font-semibold text-[#F4EDE0]/80 hover:text-[#F4EDE0] transition-colors group cursor-pointer shrink-0 self-start md:self-center"
         >
-          <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
+          <ArrowLeft className="w-5 h-5 group-hover:-translate-x-1 transition-transform" />
           <span>Back to All Semesters Overview</span>
         </button>
 
-        {/* Semester Spotlight Switcher */}
+        {/* Boxless Semester Sequence with Spotlight emerging directly from below Header */}
         <div className="overflow-x-auto max-w-full scrollbar-none">
           {(() => {
             const spotlightSemNum = hoveredSemNum ?? semester.semNumber;
@@ -206,7 +209,7 @@ export const SemesterDetail: React.FC<Props> = ({
               <div
                 onMouseLeave={() => setHoveredSemNum(null)}
                 style={{ gridTemplateColumns: `repeat(${semCount}, minmax(60px, 1fr))` }}
-                className="sem-spotlight-dock relative inline-grid rounded-2xl overflow-hidden select-none"
+                className="sem-spotlight-dock relative inline-grid select-none"
               >
                 {activeIdx >= 0 && (
                   <div
@@ -235,7 +238,7 @@ export const SemesterDetail: React.FC<Props> = ({
                         setHoveredSemNum(null);
                         onSelectSemester(s.semNumber);
                       }}
-                      className={`relative z-10 px-3 sm:px-3.5 py-3 text-xs whitespace-nowrap transition-colors duration-200 cursor-pointer flex items-center justify-center ${
+                      className={`relative z-10 px-3 sm:px-3.5 pt-5 pb-3 text-xs whitespace-nowrap transition-colors duration-200 cursor-pointer flex items-center justify-center ${
                         isLit ? 'sem-spotlight-btn-lit' : 'sem-spotlight-btn'
                       }`}
                     >
@@ -325,10 +328,10 @@ export const SemesterDetail: React.FC<Props> = ({
           })()}
         </div>
 
-        {/* Bottom Metrics: Full-Width 4-Box Grid Spanning Edge-to-Edge */}
-        <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-4 w-full">
-          {/* Card 1: SGPA */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+        {/* Bottom Metrics: Full-Width 4-Column Bar with Vertical Dividers (matching Overview) */}
+        <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-y-6 w-full">
+          {/* Metric 1: SGPA */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Semester SGPA
             </span>
@@ -340,8 +343,8 @@ export const SemesterDetail: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* Card 2: Percentage */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+          {/* Metric 2: Percentage */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between border-l border-[#F4EDE0]/15">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Equivalent Percentage
             </span>
@@ -353,8 +356,8 @@ export const SemesterDetail: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* Card 3: Credits */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+          {/* Metric 3: Credits */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between lg:border-l lg:border-[#F4EDE0]/15">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Credits Cleared
             </span>
@@ -366,8 +369,8 @@ export const SemesterDetail: React.FC<Props> = ({
             </span>
           </div>
 
-          {/* Card 4: Academic Vibe */}
-          <div className="p-5 rounded-2xl glass-card border border-[#F4EDE0]/12 hover:border-[#F4EDE0]/35 transition-all text-center flex flex-col justify-between shadow-lg">
+          {/* Metric 4: Academic Standing */}
+          <div className="px-4 sm:px-6 py-2 text-center flex flex-col justify-between border-l border-[#F4EDE0]/15">
             <span className="text-[11px] font-semibold text-[#F4EDE0]/70 uppercase tracking-wider block">
               Academic Standing
             </span>
@@ -395,6 +398,15 @@ export const SemesterDetail: React.FC<Props> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenGradeCard}
+            className="px-3.5 py-2 rounded-xl bg-[#F4EDE0]/15 hover:bg-[#F4EDE0]/25 text-[#F4EDE0] text-xs font-medium transition-all border border-[#F4EDE0]/30 flex items-center gap-1.5 cursor-pointer shadow-sm"
+            title="Print Official Grade Card & Summary"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#F4EDE0]" /> Grade Sheet
+          </button>
+
           <button
             type="button"
             onClick={() => setIsAttendanceModalOpen(true)}
